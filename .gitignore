@@ -1,0 +1,25 @@
+# Raw and processed data are rebuilt with scripts/download_data.py (too big for GitHub)
+data/raw/
+data/processed/
+*.part
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Secrets / local config
+.env
+*.local.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Earlier drafts / unrelated tests kept locally
+_archive/

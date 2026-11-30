@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project Proposal</title>
+<style>
+  @page { size: Letter; margin: 0.6in 0.7in; }
+  body { font-family: Arial, sans-serif; font-size: 10.5pt; line-height: 1.3; color: #000; margin: 0; }
+  h1 { font-size: 15pt; margin: 0 0 4pt; }
+  h2 { font-size: 11.5pt; margin: 10pt 0 3pt; }
+  p { margin: 0 0 4pt; }
+  ul, ol { margin: 0 0 4pt; padding-left: 20pt; }
+  li { margin-bottom: 2pt; }
+</style>
+</head>
+<body>
+
+<h1>Storm Damage and Disaster Aid in U.S. Counties</h1>
+<p><b>Team members:</b> [Name 1], [Name 2], [Name 3], [Name 4]</p>
+
+<h2>1. Why this project matters</h2>
+<p>After a hurricane or flood, the federal government (FEMA) gives aid to affected areas. But aid is not automatic, and some people argue that richer areas get more help than poorer ones. This is hard to check because the data is spread across different agencies. We will put it together in one database so we can compare how hard a place was hit with how much help it got.</p>
+
+<h2>2. Approach</h2>
+<p><b>Research Analysis Project.</b> We will build a MySQL database and use queries and charts to answer our questions.</p>
+<ul>
+  <li><b>Where:</b> the United States, county by county.</li>
+  <li><b>When:</b> 1998–2025.</li>
+  <li><b>Main focus:</b> hurricanes and floods, the disasters that cost the most.</li>
+</ul>
+
+<h2>3. Research questions</h2>
+<ol>
+  <li>Which types of disasters cause the most damage, and which get the most aid?</li>
+  <li>When two counties are hit by equally strong storms, do they get the same aid? Does it depend on income or whether the county is rural?</li>
+  <li>How long does it take for a disaster to be officially declared after it happens?</li>
+  <li>How does aid differ across regions and states?</li>
+  <li>Do renters and homeowners get approved for aid at the same rate?</li>
+  <li>How reliable are the official damage records? Do some areas report less damage than they should?</li>
+</ol>
+
+<h2>4. Technologies</h2>
+<p>MySQL, Python (pandas) to download and clean the data, and Python charts and maps (Plotly or matplotlib) to show the results.</p>
+
+<h2>5. Data sources</h2>
+<p>All sources are free, public government data. We checked that each one works.</p>
+<ul>
+  <li><b>FEMA:</b> disaster declarations, aid to local governments, aid to households, and flood insurance claims.</li>
+  <li><b>NOAA (National Weather Service):</b> records of storms and the damage they caused, plus hurricane paths and wind speeds.</li>
+  <li><b>USGS:</b> river flood levels.</li>
+  <li><b>Census Bureau:</b> population and income for each county.</li>
+</ul>
+
+<h2>6. Data cleaning</h2>
+<ul>
+  <li>Damage amounts are stored as text, like "1.5M". We will convert them to numbers and adjust for inflation.</li>
+  <li>Each agency labels counties differently. We will match them all to one standard county code.</li>
+  <li>We will match each storm to the disaster declaration it caused, using the county and the dates.</li>
+  <li>Damage in dollars is higher where property is more expensive. So we will also measure how strong the storm was (wind speed, flood level) and compare counties fairly.</li>
+</ul>
+
+</body>
+</html>
