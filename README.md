@@ -47,6 +47,8 @@ You can download one group at a time: `python scripts/download_data.py fema` (or
 
 ## Repo layout
 ```
+sql/
+  schema.sql         database tables (MySQL 8)
 scripts/
   download_data.py   download all raw data
   check_data.py      sanity-check the downloads
@@ -55,7 +57,7 @@ data/processed/      cleaned files for MySQL (git-ignored)
 ```
 
 ## Next steps
-- [ ] `sql/schema.sql`: create tables (County, CountyDemographics, StormEvent, Disaster, DisasterCounty, AidProject, HouseholdAid, EventDisasterLink)
+- [x] `sql/schema.sql`: 14 tables, tested in MySQL 8.4 (see `docs/progress/` for the ER diagram)
 - [ ] `scripts/clean_*.py`: clean each source into `data/processed/`
 - [ ] Load into MySQL with `LOAD DATA INFILE`
 - [ ] Analysis queries and charts
