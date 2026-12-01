@@ -4,67 +4,64 @@
 <meta charset="utf-8">
 <title>Progress Report</title>
 <style>
-  @page { size: Letter; margin: 0.55in 0.65in; }
-  body { font-family: Arial, sans-serif; font-size: 10pt; line-height: 1.3; color: #000; margin: 0; }
-  h1 { font-size: 15pt; margin: 0 0 3pt; }
-  h2 { font-size: 11.5pt; margin: 11pt 0 3pt; }
-  p { margin: 0 0 4pt; }
-  ul, ol { margin: 0 0 4pt; padding-left: 18pt; }
-  li { margin-bottom: 1.5pt; }
-  table { border-collapse: collapse; width: 100%; font-size: 8.8pt; margin: 3pt 0 4pt; }
-  th, td { border: 1px solid #999; padding: 2pt 4pt; text-align: left; vertical-align: top; }
-  th { background: #eee; }
-  code { font-family: Consolas, monospace; font-size: 9pt; }
-  .pk { text-decoration: underline; font-weight: bold; }
-  .fk { font-style: italic; }
-  .fig { text-align: center; margin: 4pt 0; }
-  .cap { font-size: 8.5pt; color: #333; text-align: center; margin-bottom: 4pt; }
-  .page { page-break-before: always; }
+  @page { size: Letter; margin: 1in; }
+  body { font-family: Arial, sans-serif; font-size: 11pt; line-height: 1.4; color: #000; margin: 0; }
+  h1 { font-size: 16pt; margin: 0 0 2pt; }
+  h2 { font-size: 12.5pt; margin: 14pt 0 4pt; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 7pt; padding-left: 22pt; }
+  li { margin-bottom: 3pt; }
+  .schema p { margin: 0 0 5pt; padding-left: 14pt; text-indent: -14pt; }
+  .fig { text-align: center; margin: 6pt 0 2pt; }
+  .cap { font-size: 9.5pt; text-align: center; margin-bottom: 8pt; }
   svg text { font-family: Arial, sans-serif; }
 </style>
 </head>
 <body>
 
-<h1>Progress Report: Storm Damage and Disaster Aid in U.S. Counties</h1>
-<p><b>Team members:</b> [Name 1], [Name 2], [Name 3], [Name 4]</p>
+<h1>CS3200 Project Progress Report</h1>
+<p>Storm Damage and Disaster Aid in U.S. Counties<br>
+[Name 1], [Name 2], [Name 3], [Name 4]</p>
 
-<h2>1. Where we are</h2>
+<h2>Project update</h2>
+<p>Our project compares how much damage storms cause in each U.S. county with how much disaster aid FEMA gives. We are using NOAA storm records, FEMA disaster and aid data, and Census population and income data for 1998–2024.</p>
+<p>So far we have:</p>
 <ul>
-  <li><b>Data collected (done).</b> All raw data is downloaded by one script (<code>scripts/download_data.py</code>), with no API keys: about 670 MB from FEMA, NOAA, the Census Bureau, USDA and BLS. That is 1.6 million storm records (1998–2024), 70,620 FEMA declaration rows, 852,132 local-government aid projects and 309,478 household-aid rows.</li>
-  <li><b>Data checked (done).</b> A second script (<code>scripts/check_data.py</code>) confirms row counts and date ranges and found the main cleaning problems (Section 6).</li>
-  <li><b>Database design (done).</b> Conceptual and logical models below. The schema (<code>sql/schema.sql</code>, 14 tables) has been created and tested in MySQL 8.4, including the foreign keys.</li>
-  <li><b>Shared repo (done).</b> Scripts, schema, proposal and README are in a Git repository. Raw data is not committed; each teammate runs the download script.</li>
-  <li><b>Next:</b> cleaning scripts, loading the data, matching storms to disasters, then the analysis queries and charts (Section 6).</li>
+  <li>Written a Python script that downloads all of the data (about 670 MB, no API keys needed).</li>
+  <li>Written a cleaning script that fixes the main data problems and makes one CSV per table.</li>
+  <li>Designed the database (below) and loaded all of the data into MySQL: 1.56 million storm events, 3,508 disasters, 841,162 public aid projects and 298,170 household aid records.</li>
+  <li>Matched storms to the disasters they were part of, using the county and the dates (137,269 links).</li>
+</ul>
+<p>Everything is in a shared Git repo, so each of us can rebuild the database with a few commands.</p>
+
+<h2>Changes from our proposal</h2>
+<ul>
+  <li>We are using 1998–2024, since FEMA's aid project data starts in 1998.</li>
+  <li>We dropped river gauge data and hurricane tracks to keep the scope manageable. NOAA already records wind speed, hail size and tornado ratings for each storm.</li>
+  <li>County income comes from the Census SAIPE files instead of the ACS API, which now requires a key.</li>
 </ul>
 
-<h2>2. Changes since the proposal</h2>
-<ul>
-  <li><b>Years are now 1998–2024.</b> FEMA's aid-project data starts in 1998, and 2024 is the last complete year.</li>
-  <li><b>Smaller scope for a reliable result.</b> We dropped USGS river levels, hurricane tracks and flood-insurance claims. NOAA's storm records already include wind speed, hail size and tornado rating, which we use as a measure of storm strength.</li>
-  <li><b>County income comes from Census SAIPE files</b> (the ACS API now needs a key). Inflation comes from the BLS consumer price index.</li>
-</ul>
-
-<h2>3. Research questions</h2>
+<h2>Research questions</h2>
 <ol>
-  <li>Which disaster types cause the most recorded damage, and which receive the most aid?</li>
-  <li>How much aid is given per dollar of damage, by disaster type, state and region?</li>
-  <li>How many days pass between a disaster and its official declaration, and has this changed over time?</li>
-  <li>After adjusting for population, do lower-income or rural counties receive less aid for similar damage?</li>
-  <li>Are renters and homeowners approved for household aid at the same rate?</li>
+  <li>Which types of disasters cause the most damage, and which get the most aid?</li>
+  <li>How much aid is given per dollar of damage in each state?</li>
+  <li>How long does it take for a disaster to be declared, and has this changed?</li>
+  <li>Do lower-income or rural counties get less aid for similar damage?</li>
+  <li>Are renters and homeowners approved for aid at the same rate?</li>
 </ol>
 
-<h2>4. Conceptual model</h2>
-<p>The <b>county</b> is the center of the design: every source can be tied to a county. Storms (NOAA) and disasters (FEMA) both affect many counties, and a county has many of each, so both are many-to-many relationships. The key link in the project is that a storm can <b>cause</b> a disaster declaration.</p>
+<h2>Conceptual model</h2>
+<p>The county is the center of our design, because every data source can be linked to a county. A storm can affect many counties and a county has many storms, and the same is true for disasters. A storm can also be part of a disaster declaration, which is the link we build by matching dates and counties.</p>
 
 <div class="fig">
 <svg viewBox="0 0 780 420" width="100%" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <style>
       .e rect { fill: #fff; stroke: #000; stroke-width: 1.5; }
-      .e text { font-size: 13px; font-weight: bold; text-anchor: middle; }
+      .e text { font-size: 13px; text-anchor: middle; }
       .l { stroke: #000; stroke-width: 1.2; fill: none; }
       .r { font-size: 10.5px; font-style: italic; text-anchor: middle; fill: #333; }
-      .c { font-size: 11px; font-weight: bold; fill: #000; }
+      .c { font-size: 11px; fill: #000; }
       .rb { fill: #fff; }
     </style>
   </defs>
@@ -78,7 +75,7 @@
   <!-- County 1..N CountyYear -->
   <line class="l" x1="390" y1="190" x2="390" y2="250"/>
   <text class="c" x="396" y="205">1</text><text class="c" x="396" y="245">N</text>
-  <rect class="rb" x="345" y="213" width="90" height="14"/><text class="r" x="390" y="224">measured in</text>
+  <rect class="rb" x="345" y="213" width="90" height="14"/><text class="r" x="390" y="224">has</text>
 
   <!-- StormEvent M..N County : affects -->
   <line class="l" x1="140" y1="170" x2="330" y2="170"/>
@@ -93,12 +90,12 @@
   <!-- StormEvent M..N Disaster : caused (over the top) -->
   <path class="l" d="M80 150 V115 H700 V150" stroke-dasharray="5 3"/>
   <text class="c" x="86" y="140">M</text><text class="c" x="706" y="140">N</text>
-  <rect class="rb" x="490" y="108" width="150" height="14"/><text class="r" x="565" y="119">caused (same county + dates)</text>
+  <rect class="rb" x="525" y="108" width="80" height="14"/><text class="r" x="565" y="119">part of</text>
 
   <!-- EventType 1..N StormEvent -->
   <line class="l" x1="80" y1="190" x2="80" y2="330"/>
   <text class="c" x="86" y="205">N</text><text class="c" x="86" y="325">1</text>
-  <rect class="rb" x="40" y="253" width="80" height="14"/><text class="r" x="80" y="264">classifies</text>
+  <rect class="rb" x="40" y="253" width="80" height="14"/><text class="r" x="80" y="264">is a</text>
 
   <!-- IncidentType 1..N EventType -->
   <line class="l" x1="140" y1="350" x2="200" y2="350"/>
@@ -107,7 +104,7 @@
   <!-- IncidentType 1..N Disaster -->
   <path class="l" d="M260 370 V405 H775 V170 H760"/>
   <text class="c" x="266" y="385">1</text><text class="c" x="764" y="164">N</text>
-  <text class="r" x="520" y="400">type of</text>
+  <text class="r" x="520" y="400">is a</text>
 
   <!-- Disaster 1..N AidProject -->
   <line class="l" x1="670" y1="190" x2="610" y2="250"/>
@@ -131,75 +128,63 @@
 
   <!-- entities -->
   <g class="e"><rect x="330" y="20" width="120" height="40"/><text x="390" y="45">State</text></g>
-  <g class="e"><rect x="20" y="150" width="120" height="40"/><text x="80" y="175">StormEvent</text></g>
+  <g class="e"><rect x="20" y="150" width="120" height="40"/><text x="80" y="175">Storm Event</text></g>
   <g class="e"><rect x="330" y="150" width="120" height="40"/><text x="390" y="175">County</text></g>
   <g class="e"><rect x="640" y="150" width="120" height="40"/><text x="700" y="175">Disaster</text></g>
-  <g class="e"><rect x="330" y="250" width="120" height="40"/><text x="390" y="275">CountyYear</text></g>
-  <g class="e"><rect x="20" y="330" width="120" height="40"/><text x="80" y="355">EventType</text></g>
-  <g class="e"><rect x="200" y="330" width="120" height="40"/><text x="260" y="355">IncidentType</text></g>
-  <g class="e"><rect x="520" y="250" width="120" height="40"/><text x="580" y="275">AidProject</text></g>
-  <g class="e"><rect x="650" y="250" width="120" height="40"/><text x="710" y="275">HouseholdAid</text></g>
-  <g class="e"><rect x="520" y="345" width="120" height="40"/><text x="580" y="370">DamageCategory</text></g>
+  <g class="e"><rect x="330" y="250" width="120" height="40"/><text x="390" y="275">County Year</text></g>
+  <g class="e"><rect x="20" y="330" width="120" height="40"/><text x="80" y="355">Event Type</text></g>
+  <g class="e"><rect x="200" y="330" width="120" height="40"/><text x="260" y="355">Incident Type</text></g>
+  <g class="e"><rect x="520" y="250" width="120" height="40"/><text x="580" y="275">Aid Project</text></g>
+  <g class="e"><rect x="650" y="250" width="120" height="40"/><text x="710" y="275">Household Aid</text></g>
+  <g class="e"><rect x="520" y="345" width="120" height="40"/><text x="580" y="370">Damage Category</text></g>
 </svg>
 </div>
-<p class="cap">Figure 1. Conceptual ER model. M/N = many-to-many, 1/N = one-to-many. Dashed line: the storm-to-disaster link we build by matching.</p>
+<p class="cap">Figure 1. ER diagram (1 = one, N/M = many). The dashed line is the storm-to-disaster link we create by matching.</p>
 
+<p>Main entities:</p>
 <ul>
-  <li><b>StormEvent</b>: one weather event recorded by NOAA (a tornado, flood, hurricane landfall), with its damage, deaths and strength.</li>
-  <li><b>Disaster</b>: one FEMA declaration. It belongs to one state and one incident type and covers many counties.</li>
-  <li><b>AidProject</b>: one Public Assistance project (money to a city, county or school district), for one disaster.</li>
-  <li><b>HouseholdAid</b>: aid to homeowners or renters, summed by disaster and ZIP code.</li>
-  <li><b>CountyYear</b>: population, median income and poverty rate for a county in a year.</li>
-  <li><b>EventType / IncidentType</b>: NOAA's 56 storm labels mapped to FEMA's incident types, so storms and disasters can be compared by type.</li>
-  <li><b>DamageCategory</b>: what aid paid for (debris, roads, buildings, utilities, ...). <b>Cpi</b> (not drawn) holds monthly inflation, used to convert all dollars to 2024 dollars.</li>
+  <li><b>Storm Event</b>: one NOAA storm report (tornado, flood, hurricane, etc.) with its damage, deaths and strength.</li>
+  <li><b>Disaster</b>: one FEMA disaster declaration, which covers one or more counties.</li>
+  <li><b>Aid Project</b>: FEMA money given to a local government (for example, debris removal or road repair).</li>
+  <li><b>Household Aid</b>: FEMA money given to homeowners and renters, by ZIP code.</li>
+  <li><b>County Year</b>: a county's population, median income and poverty rate in a given year.</li>
+  <li><b>Event Type / Incident Type</b>: lets us compare NOAA's 56 storm types with FEMA's 28 disaster types.</li>
 </ul>
 
-<h2>5. Logical model (MySQL)</h2>
-<p>Each many-to-many relationship becomes a junction table. <span class="pk">Underlined</span> = primary key, <span class="fk">italic</span> = foreign key. All counties use a 5-digit FIPS code (state + county).</p>
-<table>
-  <tr><th style="width:19%">Table</th><th>Columns</th><th style="width:13%">Source</th></tr>
-  <tr><td>State</td><td><span class="pk">state_fips</span>, state_abbr, state_name, fema_region</td><td>Census</td></tr>
-  <tr><td>County</td><td><span class="pk">county_fips</span>, <span class="fk">state_fips</span>, county_name, rucc_code, is_rural</td><td>Census, USDA</td></tr>
-  <tr><td>CountyYear</td><td><span class="pk"><span class="fk">county_fips</span>, year</span>, population, median_household_inc, poverty_rate</td><td>Census</td></tr>
-  <tr><td>IncidentType</td><td><span class="pk">incident_type</span></td><td>FEMA</td></tr>
-  <tr><td>EventType</td><td><span class="pk">event_type</span>, <span class="fk">incident_type</span></td><td>NOAA (our mapping)</td></tr>
-  <tr><td>DamageCategory</td><td><span class="pk">category_code</span>, description, work_type (Emergency / Permanent / Administrative)</td><td>FEMA</td></tr>
-  <tr><td>Cpi</td><td><span class="pk">year, month</span>, cpi_u</td><td>BLS</td></tr>
-  <tr><td>StormEvent</td><td><span class="pk">event_id</span>, episode_id, <span class="fk">event_type</span>, <span class="fk">state_fips</span>, begin_date, end_date, damage_property, damage_crops, deaths, injuries, magnitude, tor_f_scale</td><td>NOAA</td></tr>
-  <tr><td>StormEventCounty</td><td><span class="pk"><span class="fk">event_id</span>, <span class="fk">county_fips</span></span>, damage_share</td><td>NOAA + NWS zone map</td></tr>
-  <tr><td>Disaster</td><td><span class="pk">disaster_number</span>, <span class="fk">state_fips</span>, declaration_type (DR/EM/FM), <span class="fk">incident_type</span>, title, incident_begin, incident_end, declaration_date, ia_declared, pa_declared, hm_declared</td><td>FEMA</td></tr>
-  <tr><td>DisasterCounty</td><td><span class="pk"><span class="fk">disaster_number</span>, <span class="fk">county_fips</span></span></td><td>FEMA</td></tr>
-  <tr><td>AidProject</td><td><span class="pk">project_id</span>, <span class="fk">disaster_number</span>, pw_number, applicant_id, <span class="fk">county_fips</span>, <span class="fk">category_code</span>, project_size, project_amount, federal_share, first_obligated<br>UNIQUE (disaster_number, pw_number, applicant_id)</td><td>FEMA</td></tr>
-  <tr><td>HouseholdAid</td><td><span class="pk">household_aid_id</span>, <span class="fk">disaster_number</span>, <span class="fk">county_fips</span>, zip_code, tenure (Owner/Renter), valid_registrations, total_inspected, approved_count, total_approved_amount, repair_replace_amount, rental_amount, other_needs_amount</td><td>FEMA</td></tr>
-  <tr><td>EventDisasterLink</td><td><span class="pk"><span class="fk">event_id</span>, <span class="fk">disaster_number</span>, <span class="fk">county_fips</span></span><br>FK (event_id, county_fips) &rarr; StormEventCounty; FK (disaster_number, county_fips) &rarr; DisasterCounty</td><td>Built by us</td></tr>
-</table>
-
-<p><b>Design decisions</b></p>
+<h2>Logical model</h2>
+<p>Primary keys are <u>underlined</u> and foreign keys are marked with *. The many-to-many relationships become the tables StormEventCounty, DisasterCounty and EventDisasterLink.</p>
+<div class="schema">
+<p>State(<u>state_fips</u>, state_abbr, state_name, fema_region)</p>
+<p>County(<u>county_fips</u>, state_fips*, county_name, rucc_code, is_rural)</p>
+<p>CountyYear(<u>county_fips*</u>, <u>year</u>, population, median_household_inc, poverty_rate)</p>
+<p>IncidentType(<u>incident_type</u>, hazard_group)</p>
+<p>EventType(<u>event_type</u>, incident_type*)</p>
+<p>DamageCategory(<u>category_code</u>, description, work_type)</p>
+<p>Cpi(<u>year</u>, <u>month</u>, cpi_u)</p>
+<p>StormEvent(<u>event_id</u>, episode_id, event_type*, state_fips*, begin_date, end_date, damage_property, damage_crops, deaths, injuries, magnitude, tor_f_scale, begin_lat, begin_lon)</p>
+<p>StormEventCounty(<u>event_id*</u>, <u>county_fips*</u>, damage_share)</p>
+<p>Disaster(<u>disaster_number</u>, state_fips*, declaration_type, incident_type*, title, incident_begin, incident_end, declaration_date, ia_declared, pa_declared, hm_declared)</p>
+<p>DisasterCounty(<u>disaster_number*</u>, <u>county_fips*</u>)</p>
+<p>AidProject(<u>project_id</u>, disaster_number*, pw_number, applicant_id, county_fips*, category_code*, project_size, project_amount, federal_share, first_obligated)</p>
+<p>HouseholdAid(<u>household_aid_id</u>, disaster_number*, county_fips*, zip_code, tenure, valid_registrations, total_inspected, approved_count, total_approved_amount, repair_replace_amount, rental_amount, other_needs_amount)</p>
+<p>EventDisasterLink(<u>event_id*</u>, <u>disaster_number*</u>, <u>county_fips*</u>)</p>
+</div>
+<p>Some design choices we made:</p>
 <ul>
-  <li><b>Normalized to 3NF.</b> Each disaster's state, type and dates are stored once in Disaster, not repeated on the 70,620 county rows FEMA provides. Owner and renter files share one HouseholdAid table with a <code>tenure</code> column.</li>
-  <li><b>Zone-based storms.</b> 40% of NOAA events are recorded by weather zone, not county. StormEventCounty maps each one to every county in its zone, using the NWS zone-county file, and splits the damage evenly (<code>damage_share</code>).</li>
-  <li><b>Missing damage is NULL, not 0.</b> 33% of storms have no damage value. Treating that as $0 would make aid-per-dollar look too high.</li>
-  <li><b>Storm-to-disaster matching.</b> A storm is linked to a disaster when it hit a declared county during the incident period and its type maps to the disaster's incident type. The composite foreign keys mean a link can only exist where both the storm and the declaration cover that county (tested in MySQL).</li>
-  <li><b>Indexes</b> on county codes and dates, since nearly every analysis query joins on county and filters by date.</li>
+  <li>About 40% of NOAA storms are recorded by weather zone instead of county. We use a National Weather Service file to map each zone to its counties and split the damage evenly between them.</li>
+  <li>About a third of storms have no damage amount. We store these as NULL instead of $0, so they don't make aid look too high compared to damage.</li>
+  <li>NOAA damage is stored as text like "1.5M", so our cleaning script converts it to numbers. We also adjust all dollar amounts for inflation using the CPI table.</li>
+  <li>We added a few SQL views (for example, aid in 2024 dollars) and one summary table of totals per county and year to make our analysis queries faster.</li>
 </ul>
 
-<h2>6. Data cleaning and next steps</h2>
-<table>
-  <tr><th style="width:34%">Problem found</th><th>Fix</th></tr>
-  <tr><td>NOAA damage is text ("10.00K", "1.5M")</td><td>Parse to numbers in Python, then convert to 2024 dollars with CPI</td></tr>
-  <tr><td>40% of NOAA events are zone-based</td><td>Map to counties with the NWS zone-county file</td></tr>
-  <tr><td>56 NOAA event types vs 28 FEMA incident types</td><td>Hand-built mapping, stored in EventType</td></tr>
-  <tr><td>FEMA county codes are unpadded, use names, or "000" (statewide)</td><td>Standardize to 5-digit FIPS; statewide projects get NULL county</td></tr>
-  <tr><td>SAIPE income files are fixed-width text, two formats</td><td>Read by column position in pandas</td></tr>
-</table>
-<ol>
-  <li>Write cleaning scripts that turn each raw source into a load-ready CSV in <code>data/processed/</code>.</li>
-  <li>Load into MySQL with <code>LOAD DATA INFILE</code> and check row counts against the raw files.</li>
-  <li>Build EventDisasterLink with a SQL matching query, and spot-check known disasters (e.g. Hurricane Ian, 2022).</li>
-  <li>Write one or more SQL queries per research question, and make charts and a county map in Python.</li>
-</ol>
-
-<p><b>Questions for our TA:</b> Is splitting zone damage evenly across counties acceptable for this project? Should the final deliverable focus on the analysis results, or also include a simple front end for browsing the data?</p>
+<h2>Next steps</h2>
+<ul>
+  <li>Write and check the final SQL queries for each research question.</li>
+  <li>Build a simple front end with maps and charts of the results.</li>
+  <li>Check our storm-to-disaster matching on a few well-known disasters (like Hurricane Ian in 2022).</li>
+  <li>Write up our findings and their limits (we can show patterns, but not prove why they happen).</li>
+</ul>
+<p>Questions for our TA: Is splitting zone damage evenly across counties OK for this project? How much should the front end do?</p>
 
 </body>
 </html>

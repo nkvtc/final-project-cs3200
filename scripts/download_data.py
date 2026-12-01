@@ -138,6 +138,9 @@ def reference():
     fetch("https://ers.usda.gov/sites/default/files/_laserfiche/DataFiles/53251/Ruralurbancontinuumcodes2023.csv",
           RAW / "reference" / "Ruralurbancontinuumcodes2023.csv")
     cpi_bls()
+    # county outlines for the maps in the app (GeoJSON keyed by 5-digit FIPS)
+    fetch("https://raw.githubusercontent.com/plotly/datasets/master/geojson-counties-fips.json",
+          RAW / "reference" / "geojson-counties-fips.json")
     # NWS zone-county correlation file: the page links the current version
     page = requests.get("https://www.weather.gov/gis/ZoneCounty", headers=HEADERS, timeout=60).text
     links = re.findall(r'href="(/source/gis/Shapefiles/County/(bp\d\d[a-z]{2}\d\d)\.dbx)"', page)

@@ -39,7 +39,8 @@ CREATE TABLE CountyYear (
 
 -- FEMA incident types (Hurricane, Flood, Severe Storm, ...)
 CREATE TABLE IncidentType (
-    incident_type  VARCHAR(30)  PRIMARY KEY
+    incident_type  VARCHAR(30)  PRIMARY KEY,
+    hazard_group   VARCHAR(20)  NOT NULL          -- Tropical, Flood, Severe Storm, Winter, Fire, ...
 );
 
 -- NOAA event types (56 labels), each mapped to one FEMA incident type
@@ -77,11 +78,14 @@ CREATE TABLE StormEvent (
     damage_crops     DECIMAL(15,2)  NULL,
     deaths           SMALLINT       NOT NULL DEFAULT 0,
     injuries         SMALLINT       NOT NULL DEFAULT 0,
-    magnitude        DECIMAL(6,2)   NULL,         -- wind speed (knots) or hail size (inches)
+    magnitude        DECIMAL(9,2)   NULL,         -- wind speed (knots) or hail size (inches)
     tor_f_scale      VARCHAR(4)     NULL,         -- tornado rating, e.g. EF3
+    begin_lat        DECIMAL(7,4)   NULL,         -- where the event started (not all events have it)
+    begin_lon        DECIMAL(8,4)   NULL,
     FOREIGN KEY (event_type) REFERENCES EventType(event_type),
     FOREIGN KEY (state_fips) REFERENCES State(state_fips),
-    INDEX idx_storm_date (begin_date)
+    INDEX idx_storm_date (begin_date),
+    INDEX idx_storm_type (event_type)
 );
 
 -- Counties a storm affected. County-based events get one row;

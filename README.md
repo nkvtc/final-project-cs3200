@@ -9,6 +9,25 @@ CS3200 final project. A MySQL database that links NOAA storm damage records to F
 2. How much aid is given per dollar of damage, by disaster type, state, and region?
 3. How many days pass between a disaster and its official declaration, and has this changed?
 4. After adjusting for population, do lower-income or rural counties receive less aid for similar damage?
+5. Are renters and homeowners approved for household aid at the same rate?
+
+## Quick start (everything runs from VS Code, no MySQL Workbench needed)
+
+You need Python 3.10+ and a running MySQL 8 server (the one installed for class is fine).
+
+```bash
+pip install -r requirements.txt
+python scripts/download_data.py     # 1. download raw data (~670 MB, ~5 min)
+python scripts/clean_data.py        # 2. clean it into data/processed/ (~1 min)
+copy .env.example .env              # 3. then put your MySQL password in .env
+python scripts/load_database.py     # 4. build the disaster_aid database in MySQL (~10 min)
+streamlit run app/app.py            # 5. (draft, not finished) front end at http://localhost:8501
+```
+
+The app has four tabs: a **national county map** (aid, damage, aid per resident, aid per $ of damage),
+a **county lookup** (damage vs. aid by year, map of every storm report, list of declarations),
+a **disaster lookup** (e.g. Hurricane Ian: aid by county with linked storm reports on a map),
+and **research questions** (one chart per question).
 
 ## Getting the data
 
@@ -47,17 +66,31 @@ You can download one group at a time: `python scripts/download_data.py fema` (or
 
 ## Repo layout
 ```
-sql/
-  schema.sql         database tables (MySQL 8)
 scripts/
   download_data.py   download all raw data
   check_data.py      sanity-check the downloads
+  clean_data.py      raw files -> one clean CSV per table (data/processed/)
+  load_database.py   create the MySQL database and load everything
+  db.py              MySQL connection (reads .env)
+sql/
+  schema.sql         14 tables (MySQL 8)
+  link_storms.sql    match storms to disaster declarations (same county + dates)
+  views.sql          inflation-adjusted views (v_storm_damage, v_public_aid, v_household_aid, v_disaster_summary)
+  summary.sql        CountyHazardYear reporting table used by the app's maps
+app/app.py           Streamlit front end
+docs/                proposal and progress report
 data/raw/            downloaded files (git-ignored)
-data/processed/      cleaned files for MySQL (git-ignored)
+data/processed/      cleaned CSVs (git-ignored)
 ```
 
+Notes on cleaning choices: county population estimates start in 2000, so 1998–1999 use the 2000 value.
+Zone-based NOAA events are split evenly across the counties in the zone (88% of zone events map to a county).
+Household aid is matched to counties by name (95% matched).
+
 ## Next steps
-- [x] `sql/schema.sql`: 14 tables, tested in MySQL 8.4 (see `docs/progress/` for the ER diagram)
-- [ ] `scripts/clean_*.py`: clean each source into `data/processed/`
-- [ ] Load into MySQL with `LOAD DATA INFILE`
-- [ ] Analysis queries and charts
+- [x] Download, clean and load all data into MySQL
+- [x] Link storms to disasters, inflation-adjusted views, summary table
+- [ ] Front end with maps and lookups (draft in app/app.py, untested)
+- [ ] Final SQL queries per research question (in `sql/analysis.sql`)
+- [ ] Check storm-disaster matching on known disasters
+- [ ] Final report
