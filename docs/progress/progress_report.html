@@ -98,7 +98,7 @@
   <text x="392" y="292" class="cd">N</text>
   <polygon points="615,228 663,250 615,272 567,250" class="rel"/>
   <text x="615" y="254" class="rt">covers</text>
-  <text x="712" y="198" class="cd">M</text>
+  <text x="700" y="206" class="cd">M</text>
   <text x="500" y="292" class="cd">N</text>
   <polygon points="275,298 323,320 275,342 227,320" class="rel"/>
   <text x="275" y="324" class="rt">contains</text>
@@ -150,7 +150,7 @@
   <text x="640" y="570" class="et">Damage Category</text>
 </svg>
 </div>
-<p class="cap">Figure 1. ER diagram. Rectangles are entities, diamonds are relationships, 1 = one and N/M = many. The dashed relationship is the storm-to-disaster link we create by matching.</p>
+<p class="cap">Figure 1. ER diagram. Rectangles are entities, diamonds are relationships, 1 = one and N or M = many (M:N marks a many-to-many relationship). The dashed relationship is the storm-to-disaster link we create by matching.</p>
 
 <p>Main entities:</p>
 <ul>
@@ -190,12 +190,12 @@
 
 <h2>Next steps</h2>
 <ul>
+  <li>Explore the data to look for interesting patterns we didn't expect, and add questions if we find any.</li>
   <li>Write and check the final SQL queries for each research question.</li>
   <li>Build a simple front end with maps and charts of the results.</li>
   <li>Check our storm-to-disaster matching on a few well-known disasters (like Hurricane Ian in 2022).</li>
   <li>Write up our findings and their limits (we can show patterns, but not prove why they happen).</li>
 </ul>
-<p>Questions for our TA: Is splitting zone damage evenly across counties OK for this project? How much should the front end do?</p>
 
 </body>
 </html>
