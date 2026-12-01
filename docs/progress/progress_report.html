@@ -54,92 +54,103 @@
 <p>The county is the center of our design, because every data source can be linked to a county. A storm can affect many counties and a county has many storms, and the same is true for disasters. A storm can also be part of a disaster declaration, which is the link we build by matching dates and counties.</p>
 
 <div class="fig">
-<svg viewBox="0 0 780 420" width="100%" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <style>
-      .e rect { fill: #fff; stroke: #000; stroke-width: 1.5; }
-      .e text { font-size: 13px; text-anchor: middle; }
-      .l { stroke: #000; stroke-width: 1.2; fill: none; }
-      .r { font-size: 10.5px; font-style: italic; text-anchor: middle; fill: #333; }
-      .c { font-size: 11px; fill: #000; }
-      .rb { fill: #fff; }
-    </style>
-  </defs>
-
-  <!-- lines first so boxes sit on top -->
-  <!-- State 1..N County -->
-  <line class="l" x1="390" y1="60" x2="390" y2="150"/>
-  <text class="c" x="396" y="75">1</text><text class="c" x="396" y="145">N</text>
-  <rect class="rb" x="350" y="96" width="80" height="14"/><text class="r" x="390" y="107">contains</text>
-
-  <!-- County 1..N CountyYear -->
-  <line class="l" x1="390" y1="190" x2="390" y2="250"/>
-  <text class="c" x="396" y="205">1</text><text class="c" x="396" y="245">N</text>
-  <rect class="rb" x="345" y="213" width="90" height="14"/><text class="r" x="390" y="224">has</text>
-
-  <!-- StormEvent M..N County : affects -->
-  <line class="l" x1="140" y1="170" x2="330" y2="170"/>
-  <text class="c" x="146" y="164">M</text><text class="c" x="318" y="164">N</text>
-  <text class="r" x="235" y="164">affects</text>
-
-  <!-- Disaster M..N County : declared in -->
-  <line class="l" x1="450" y1="170" x2="640" y2="170"/>
-  <text class="c" x="456" y="164">N</text><text class="c" x="626" y="164">M</text>
-  <text class="r" x="545" y="164">declared in</text>
-
-  <!-- StormEvent M..N Disaster : caused (over the top) -->
-  <path class="l" d="M80 150 V115 H700 V150" stroke-dasharray="5 3"/>
-  <text class="c" x="86" y="140">M</text><text class="c" x="706" y="140">N</text>
-  <rect class="rb" x="525" y="108" width="80" height="14"/><text class="r" x="565" y="119">part of</text>
-
-  <!-- EventType 1..N StormEvent -->
-  <line class="l" x1="80" y1="190" x2="80" y2="330"/>
-  <text class="c" x="86" y="205">N</text><text class="c" x="86" y="325">1</text>
-  <rect class="rb" x="40" y="253" width="80" height="14"/><text class="r" x="80" y="264">is a</text>
-
-  <!-- IncidentType 1..N EventType -->
-  <line class="l" x1="140" y1="350" x2="200" y2="350"/>
-  <text class="c" x="146" y="344">N</text><text class="c" x="189" y="344">1</text>
-
-  <!-- IncidentType 1..N Disaster -->
-  <path class="l" d="M260 370 V405 H775 V170 H760"/>
-  <text class="c" x="266" y="385">1</text><text class="c" x="764" y="164">N</text>
-  <text class="r" x="520" y="400">is a</text>
-
-  <!-- Disaster 1..N AidProject -->
-  <line class="l" x1="670" y1="190" x2="610" y2="250"/>
-  <text class="c" x="672" y="205">1</text><text class="c" x="614" y="245">N</text>
-  <!-- Disaster 1..N HouseholdAid -->
-  <line class="l" x1="720" y1="190" x2="720" y2="250"/>
-  <text class="c" x="726" y="205">1</text><text class="c" x="726" y="245">N</text>
-
-  <!-- County 1..N AidProject -->
-  <line class="l" x1="450" y1="185" x2="520" y2="262"/>
-  <text class="c" x="454" y="202">1</text><text class="c" x="506" y="262">N</text>
-  <!-- County 1..N HouseholdAid -->
-  <path class="l" d="M440 190 V315 H720 V290"/>
-  <text class="c" x="430" y="205">1</text><text class="c" x="726" y="305">N</text>
-  <text class="r" x="660" y="310">receives</text>
-  <text class="r" x="512" y="230">receives</text>
-
-  <!-- DamageCategory 1..N AidProject -->
-  <line class="l" x1="580" y1="290" x2="580" y2="345"/>
-  <text class="c" x="586" y="300">N</text><text class="c" x="586" y="340">1</text>
-
-  <!-- entities -->
-  <g class="e"><rect x="330" y="20" width="120" height="40"/><text x="390" y="45">State</text></g>
-  <g class="e"><rect x="20" y="150" width="120" height="40"/><text x="80" y="175">Storm Event</text></g>
-  <g class="e"><rect x="330" y="150" width="120" height="40"/><text x="390" y="175">County</text></g>
-  <g class="e"><rect x="640" y="150" width="120" height="40"/><text x="700" y="175">Disaster</text></g>
-  <g class="e"><rect x="330" y="250" width="120" height="40"/><text x="390" y="275">County Year</text></g>
-  <g class="e"><rect x="20" y="330" width="120" height="40"/><text x="80" y="355">Event Type</text></g>
-  <g class="e"><rect x="200" y="330" width="120" height="40"/><text x="260" y="355">Incident Type</text></g>
-  <g class="e"><rect x="520" y="250" width="120" height="40"/><text x="580" y="275">Aid Project</text></g>
-  <g class="e"><rect x="650" y="250" width="120" height="40"/><text x="710" y="275">Household Aid</text></g>
-  <g class="e"><rect x="520" y="345" width="120" height="40"/><text x="580" y="370">Damage Category</text></g>
+<svg viewBox="0 0 900 640" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .ln { stroke: #333; stroke-width: 1.3; fill: none; }
+    .ent { fill: #dae8fc; stroke: #6c8ebf; stroke-width: 1.5; }
+    .rel { fill: #fff2cc; stroke: #d6b656; stroke-width: 1.5; }
+    .et { font: 14px Arial, sans-serif; text-anchor: middle; fill: #000; }
+    .rt { font: 11.5px Arial, sans-serif; text-anchor: middle; fill: #000; }
+    .cd { font: bold 12px Arial, sans-serif; fill: #b85450; }
+  </style>
+    <path d="M162 50 L388 50" class="ln"/>
+  <path d="M100 70 L100 160" class="ln"/>
+  <path d="M512 50 L780 50 L780 160" class="ln"/>
+  <path d="M162 180 L718 180" class="ln" stroke-dasharray="6 4"/>
+  <path d="M140 200 L410 300" class="ln"/>
+  <path d="M740 200 L490 300" class="ln"/>
+  <path d="M162 320 L388 320" class="ln"/>
+  <path d="M400 340 L150 440" class="ln"/>
+  <path d="M490 340 L600 430" class="ln"/>
+  <path d="M760 200 L680 430" class="ln"/>
+  <path d="M830 200 L830 430" class="ln"/>
+  <path d="M640 470 L640 545" class="ln"/>
+  <path d="M450 340 L450 615 L860 615 L860 470" class="ln"/>
+  <polygon points="275,28 323,50 275,72 227,50" class="rel"/>
+  <text x="275" y="54" class="rt">maps to</text>
+  <text x="170" y="43" class="cd">N</text>
+  <text x="378" y="43" class="cd">1</text>
+  <polygon points="100,93 148,115 100,137 52,115" class="rel"/>
+  <text x="100" y="119" class="rt">is a</text>
+  <text x="106" y="86" class="cd">1</text>
+  <text x="106" y="156" class="cd">N</text>
+  <polygon points="780,83 828,105 780,127 732,105" class="rel"/>
+  <text x="780" y="109" class="rt">is a</text>
+  <text x="518" y="43" class="cd">1</text>
+  <text x="786" y="156" class="cd">N</text>
+  <polygon points="440,158 488,180 440,202 392,180" class="rel" stroke-dasharray="6 4"/>
+  <text x="440" y="184" class="rt">part of</text>
+  <text x="170" y="173" class="cd">M</text>
+  <text x="706" y="173" class="cd">N</text>
+  <polygon points="275,228 323,250 275,272 227,250" class="rel"/>
+  <text x="275" y="254" class="rt">affects</text>
+  <text x="150" y="220" class="cd">M</text>
+  <text x="392" y="292" class="cd">N</text>
+  <polygon points="615,228 663,250 615,272 567,250" class="rel"/>
+  <text x="615" y="254" class="rt">covers</text>
+  <text x="712" y="198" class="cd">M</text>
+  <text x="500" y="292" class="cd">N</text>
+  <polygon points="275,298 323,320 275,342 227,320" class="rel"/>
+  <text x="275" y="324" class="rt">contains</text>
+  <text x="170" y="313" class="cd">1</text>
+  <text x="378" y="313" class="cd">N</text>
+  <polygon points="275,368 323,390 275,412 227,390" class="rel"/>
+  <text x="275" y="394" class="rt">has</text>
+  <text x="388" y="356" class="cd">1</text>
+  <text x="162" y="440" class="cd">N</text>
+  <polygon points="545,363 593,385 545,407 497,385" class="rel"/>
+  <text x="545" y="389" class="rt">receives</text>
+  <text x="514" y="344" class="cd">1</text>
+  <text x="586" y="428" class="cd">N</text>
+  <polygon points="720,293 768,315 720,337 672,315" class="rel"/>
+  <text x="720" y="319" class="rt">funds</text>
+  <text x="770" y="220" class="cd">1</text>
+  <text x="692" y="424" class="cd">N</text>
+  <polygon points="830,293 878,315 830,337 782,315" class="rel"/>
+  <text x="830" y="319" class="rt">funds</text>
+  <text x="836" y="222" class="cd">1</text>
+  <text x="836" y="424" class="cd">N</text>
+  <polygon points="640,486 688,508 640,530 592,508" class="rel"/>
+  <text x="640" y="512" class="rt">type of</text>
+  <text x="646" y="486" class="cd">N</text>
+  <text x="646" y="541" class="cd">1</text>
+  <polygon points="655,593 703,615 655,637 607,615" class="rel"/>
+  <text x="655" y="619" class="rt">receives</text>
+  <text x="456" y="356" class="cd">1</text>
+  <text x="866" y="486" class="cd">N</text>
+  <rect x="38.0" y="30.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="100" y="55" class="et">Event Type</text>
+  <rect x="388.0" y="30.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="450" y="55" class="et">Incident Type</text>
+  <rect x="38.0" y="160.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="100" y="185" class="et">Storm Event</text>
+  <rect x="718.0" y="160.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="780" y="185" class="et">Disaster</text>
+  <rect x="38.0" y="300.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="100" y="325" class="et">State</text>
+  <rect x="388.0" y="300.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="450" y="325" class="et">County</text>
+  <rect x="38.0" y="440.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="100" y="465" class="et">County Year</text>
+  <rect x="578.0" y="430.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="640" y="455" class="et">Aid Project</text>
+  <rect x="768.0" y="430.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="830" y="455" class="et">Household Aid</text>
+  <rect x="578.0" y="545.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="640" y="570" class="et">Damage Category</text>
 </svg>
 </div>
-<p class="cap">Figure 1. ER diagram (1 = one, N/M = many). The dashed line is the storm-to-disaster link we create by matching.</p>
+<p class="cap">Figure 1. ER diagram. Rectangles are entities, diamonds are relationships, 1 = one and N/M = many. The dashed relationship is the storm-to-disaster link we create by matching.</p>
 
 <p>Main entities:</p>
 <ul>
