@@ -21,13 +21,16 @@ python scripts/download_data.py     # 1. download raw data (~670 MB, ~5 min)
 python scripts/clean_data.py        # 2. clean it into data/processed/ (~1 min)
 copy .env.example .env              # 3. then put your MySQL password in .env
 python scripts/load_database.py     # 4. build the disaster_aid database in MySQL (~10 min)
-streamlit run app/app.py            # 5. (draft, not finished) front end at http://localhost:8501
+streamlit run app/app.py            # 5. open the explorer at http://localhost:8501
 ```
 
-The app has four tabs: a **national county map** (aid, damage, aid per resident, aid per $ of damage),
-a **county lookup** (damage vs. aid by year, map of every storm report, list of declarations),
-a **disaster lookup** (e.g. Hurricane Ian: aid by county with linked storm reports on a map),
-and **research questions** (one chart per question).
+The explorer has four tabs. Sidebar filters (years, hazard type, state, declaration type) apply to all of them.
+- **Disasters**: highest and lowest payout, highest and lowest proportion (aid per $1 of linked storm damage,
+  or aid per resident), a map with one point per disaster sized by payout, and a sortable, searchable list.
+  Click a row to see that disaster's aid by county, linked NOAA storm reports, and what the aid paid for.
+- **Query the database**: run any read-only SQL (presets come from `sql/analysis.sql`), download results as CSV.
+- **Research questions**: one chart per question.
+- **About the data**: how payout and proportions are calculated, caveats, table sizes.
 
 ## Getting the data
 
@@ -77,7 +80,7 @@ sql/
   link_storms.sql    match storms to disaster declarations (same county + dates)
   views.sql          inflation-adjusted views (v_storm_damage, v_public_aid, v_household_aid, v_disaster_summary)
   summary.sql        CountyHazardYear reporting table used by the app's maps
-app/app.py           Streamlit front end
+app/app.py           Streamlit front end (disaster explorer + SQL query page)
 docs/                proposal and progress report
 data/raw/            downloaded files (git-ignored)
 data/processed/      cleaned CSVs (git-ignored)
@@ -90,7 +93,7 @@ Household aid is matched to counties by name (95% matched).
 ## Next steps
 - [x] Download, clean and load all data into MySQL
 - [x] Link storms to disasters, inflation-adjusted views, summary table
-- [ ] Front end with maps and lookups (draft in app/app.py, untested)
+- [x] Front end: disaster explorer, map, SQL query page (app/app.py)
 - [ ] Final SQL queries per research question (in `sql/analysis.sql`)
 - [ ] Check storm-disaster matching on known disasters
 - [ ] Final report
