@@ -4,132 +4,62 @@
 <meta charset="utf-8">
 <title>Conclusions: Where Does Disaster Aid Go?</title>
 <style>
-  @page { size: 8.5in 11in; margin: 0; }
+  @page { size: 11in 8.5in; margin: 0; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: #fff; color: #000; }
   body { font-family: Arial, Helvetica, sans-serif; }
-  .page { width: 8.5in; height: 11in; padding: 0.35in; position: relative; overflow: hidden;
-          break-after: page; display: flex; flex-direction: column; gap: 0.22in; }
-  .page:last-child { break-after: auto; }
-  .tag { position: absolute; bottom: 0.12in; right: 0.4in; font-size: 9pt; color: #999; letter-spacing: 0.05em; }
-  .cut { border: 1.5px dashed #b5b5b5; padding: 0.22in 0.3in; }
-  .grow { flex: 1; display: flex; flex-direction: column; justify-content: center; }
-  .kicker { font-size: 20pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 0.08in; }
-  .v { font-size: 70pt; font-weight: 900; line-height: 0.95; letter-spacing: -0.01em; }
-  .v.mid { font-size: 60pt; }
-  .l { font-size: 21pt; line-height: 1.22; margin-top: 0.12in; }
+  .page { width: 11in; height: 8.5in; padding: 0.3in; position: relative; overflow: hidden;
+          display: grid; grid-template-columns: 1.12fr 1fr; grid-template-rows: auto 1fr 1fr; gap: 0.18in; }
+  .tag { position: absolute; bottom: 0.08in; right: 0.35in; font-size: 8pt; color: #999; letter-spacing: 0.05em; }
+  .cut { border: 1.5px dashed #b5b5b5; padding: 0.16in 0.24in; display: flex; flex-direction: column;
+         justify-content: center; }
+  .title { grid-column: 1 / -1; font-size: 40pt; font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em;
+           padding: 0.08in 0.24in; }
+  .hero { grid-row: 2 / 4; }
+  .hero .v { font-size: 54pt; white-space: nowrap; }
+  .kicker { font-size: 15pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.04in; }
+  .v { font-size: 64pt; font-weight: 900; line-height: 0.95; }
+  .v.sm { font-size: 50pt; white-space: nowrap; }
+  .l { font-size: 18pt; line-height: 1.22; margin-top: 0.08in; }
   .l b { font-weight: 900; }
-  .note { font-size: 13pt; line-height: 1.3; margin-top: 0.14in; }
-  .bar { display: flex; height: 0.5in; border: 3px solid #000; margin-top: 0.1in; }
-  .bar div { display: flex; align-items: center; padding-left: 0.12in; font-size: 17pt; font-weight: 900; }
+  .note { font-size: 11pt; line-height: 1.3; margin-top: 0.1in; }
+  .barlbl { font-size: 14pt; font-weight: 800; margin-top: 0.16in; }
+  .bar { display: flex; height: 0.48in; border: 3px solid #000; margin-top: 0.05in; }
+  .bar div { display: flex; align-items: center; padding-left: 0.1in; font-size: 17pt; font-weight: 900; }
   .bar .on { background: #000; color: #fff; }
-  .barlbl { font-size: 15pt; font-weight: 800; margin-top: 0.16in; }
-  table { border-collapse: collapse; width: 100%; font-size: 19pt; margin-top: 0.1in; }
-  th { text-align: left; border-bottom: 3px solid #000; padding: 0.04in 0.1in 0.06in 0; }
-  td { border-bottom: 1px solid #000; padding: 0.05in 0.1in 0.05in 0; }
-  .n { text-align: right; padding-right: 0; }
 </style>
 </head>
 <body>
-
-<!-- 1. the 14 hurricanes -->
 <section class="page">
-  <div class="cut grow">
+  <div class="cut title">Conclusions</div>
+
+  <div class="cut hero">
     <div class="kicker">Aid goes to a few hurricanes</div>
     <div class="v">14 disasters</div>
-    <div class="l">received <b>61% of all FEMA aid</b> ($171B of $279B), 1998–2024. All 14 were hurricanes.</div>
+    <div class="l">got <b>61% of all FEMA aid</b> ($171B of $279B), 1998–2024. All 14 were hurricanes, but their
+      storms caused only <b>35% of the damage</b> ($181B of $522B).</div>
     <div class="barlbl">Share of all aid</div>
     <div class="bar"><div class="on" style="width:61%">61%</div><div style="width:39%">39%</div></div>
     <div class="barlbl">Share of all storm damage</div>
     <div class="bar"><div class="on" style="width:35%">35%</div><div style="width:65%">65%</div></div>
-    <div class="l">Their storms caused <b>$181B of the $522B</b> in storm damage NOAA recorded.</div>
+    <div class="l">That's <b>94¢ of aid per $1 of damage</b> for those 14, vs. <b>32¢</b> for all other storm damage.</div>
   </div>
-  <div class="cut">
-    <div class="v mid">94¢ vs. 32¢</div>
-    <div class="l">of aid per $1 of damage: <b>those 14 hurricanes</b> vs. <b>all other storm damage</b>. Three times as
-      much per dollar.</div>
-    <div class="note">NOAA recorded almost no county damage for Hurricane Maria (Puerto Rico) or for Sandy in New York,
-      so the hurricanes' share of damage is somewhat undercounted.</div>
-  </div>
-  <div class="tag">CONCLUSIONS · 1</div>
-</section>
 
-<!-- 2. who is left out -->
-<section class="page">
   <div class="cut">
     <div class="kicker">Left out</div>
-    <div class="v">$76B</div>
-    <div class="l">of storm damage (15%) hit counties that got <b>no federal disaster declaration</b> that year.</div>
+    <div class="v sm">$76B</div>
+    <div class="l">of storm damage got <b>no disaster declaration</b>. Only <b>41%</b> of counties with over $100M of
+      hail and wind damage were declared, vs. <b>100%</b> for hurricanes.</div>
   </div>
-  <div class="cut">
-    <div class="v">41%</div>
-    <div class="l">of counties with over $100M of <b>hail and wind damage</b> got a declaration. Hurricanes:
-      <b>100%</b>. Floods: <b>99%</b>.</div>
-  </div>
-  <div class="cut grow">
-    <div class="l" style="margin-top:0"><b>Where storm damage most often went undeclared</b></div>
-    <table>
-      <tr><th>State</th><th class="n">Damage not declared</th></tr>
-      <tr><td>Arizona</td><td class="n"><b>88%</b></td></tr>
-      <tr><td>Colorado</td><td class="n"><b>65%</b></td></tr>
-      <tr><td>Michigan</td><td class="n">43%</td></tr>
-      <tr><td>Iowa</td><td class="n">35%</td></tr>
-      <tr><td>Ohio</td><td class="n">34%</td></tr>
-    </table>
-    <div class="note">States with over $5B of storm damage. Mostly hailstorms over big metro areas, like Phoenix
-      in 2010 ($4.0B, no declaration).</div>
-  </div>
-  <div class="tag">CONCLUSIONS · 2</div>
-</section>
 
-<!-- 3. underfunded -->
-<section class="page">
   <div class="cut">
     <div class="kicker">Underfunded</div>
-    <div class="v">4¢ vs. 38¢</div>
-    <div class="l">Typical aid per $1 of damage for <b>big tornado disasters</b> vs. big hurricane disasters
-      (over $1B of damage).</div>
+    <div class="v sm">4¢ vs. 38¢</div>
+    <div class="l">Typical aid per $1 of damage, <b>big tornado</b> vs. big hurricane disasters. Illinois tornadoes,
+      2013: <b>$1.4B</b> of damage, <b>$4M</b> of aid.</div>
   </div>
-  <div class="cut grow">
-    <div class="l" style="margin-top:0"><b>The most underfunded big disasters</b></div>
-    <table>
-      <tr><th>Disaster</th><th class="n">Damage</th><th class="n">Aid</th></tr>
-      <tr><td>Illinois tornadoes, 2013</td><td class="n">$1.4B</td><td class="n"><b>$4M</b></td></tr>
-      <tr><td>Colorado wildfires, 2012</td><td class="n">$1.1B</td><td class="n"><b>$6M</b></td></tr>
-      <tr><td>Oklahoma storms, 2008</td><td class="n">$1.1B</td><td class="n"><b>$14M</b></td></tr>
-      <tr><td>Tennessee tornadoes, 2011</td><td class="n">$2.8B</td><td class="n"><b>$41M</b></td></tr>
-      <tr><td>Oklahoma tornadoes, 2013</td><td class="n">$2.7B</td><td class="n"><b>$95M</b></td></tr>
-    </table>
-  </div>
-  <div class="cut">
-    <div class="v">11¢</div>
-    <div class="l">of aid per $1 of damage for <b>tornado-hit counties</b>, even after a declaration. Hurricane
-      counties: <b>21¢</b>.</div>
-  </div>
-  <div class="tag">CONCLUSIONS · 3</div>
-</section>
 
-<!-- 4. slower, rural -->
-<section class="page">
-  <div class="cut grow">
-    <div class="kicker">Slower</div>
-    <div class="v">15 → 64 days</div>
-    <div class="l">Median wait for a disaster declaration, <b>1998–2004 vs. 2020–24</b>. More than four times as long.
-      Hurricanes wait 8 days; floods wait 57.</div>
-  </div>
-  <div class="cut grow">
-    <div class="kicker">Rural</div>
-    <div class="v">30% less</div>
-    <div class="l">aid per $1 of damage for <b>rural counties</b> than for cities and suburbs, once declared
-      (18¢ vs. 26¢).</div>
-  </div>
-  <div class="cut">
-    <div class="note" style="margin-top:0">All dollars in 2024 dollars. Damage = NOAA Storm Events estimates. Aid = FEMA
-      Public Assistance + Housing Assistance; it leaves out private insurance, flood insurance and SBA loans, which pay
-      much of the hail, tornado and flood losses. These are patterns, not proof of cause.</div>
-  </div>
-  <div class="tag">CONCLUSIONS · 4</div>
+  <div class="tag">RIGHT PANEL · CONCLUSIONS · All dollars in 2024 dollars. Aid excludes insurance and SBA loans.</div>
 </section>
-
 </body>
 </html>
