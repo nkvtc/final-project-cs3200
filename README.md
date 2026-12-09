@@ -137,7 +137,7 @@ Full write-up with charts in [docs/findings/findings.md](docs/findings/findings.
 
 ## Poster
 The poster is built from letter-size pages that you print, cut out and glue onto a tri-fold board:
-**`docs/poster/Poster_print_pages.pdf`**. A one-page landscape print-out of the four main conclusions is in `docs/poster/Conclusions_print.pdf`. Page 1 says where each piece goes. Print at 100% (actual size).
+**`docs/poster/Poster_print_pages.pdf`**. A one-page landscape print-out of the four main conclusions is in `docs/poster/Conclusions_print.pdf`. The app's Insights tab (findings 1–6 with charts) is on one page in `docs/poster/Insights_print.pdf` (`python scripts/insights_print.py`, with the app running). Page 1 says where each piece goes. Print at 100% (actual size).
 
 To change it, edit `docs/poster/print_pages.html` (group number and team names are on the title pages), then run
 `python scripts/build_poster.py`. `python scripts/poster_maps.py` redraws the two full-page maps from the database.
