@@ -7,14 +7,14 @@ approved for owners and renters. "Damage" = NOAA Storm Events property and crop 
 ## 1. Hurricanes get most of the aid; floods and tornadoes get very little
 ![](1_hazard_mismatch.png)
 
-| Hazard | Share of damage | Share of aid | Aid per $1 damage | Damage inside a declared county-year |
+| Hazard | Share of damage | Share of aid | Aid per $1 damage | Damage in counties declared that year |
 |---|---|---|---|---|
-| Tropical | 37% | 78% | $1.11 | 99% |
-| Flood | 30% | 6% | $0.10 | 23% |
-| Severe Storm | 15% | 11% | $0.38 | 14% |
-| Tornado | 11% | 0% | $0.02 | 23% |
-| Fire | 5% | 3% | $0.36 | 78% |
-| Winter | 3% | 2% | $0.37 | 53% |
+| Hurricanes | 37% | 78% | $1.11 | 99% |
+| Floods | 30% | 6% | $0.10 | 23% |
+| Severe storms | 15% | 11% | $0.38 | 14% |
+| Tornadoes | 11% | 0% | $0.02 | 23% |
+| Wildfires | 5% | 3% | $0.36 | 78% |
+| Winter storms | 3% | 2% | $0.37 | 53% |
 
 - Hurricanes and tropical storms caused **37% of storm damage but received 78% of aid**.
 - Floods caused **30% of damage but got 6% of aid** ($0.10 per $1),
@@ -51,7 +51,7 @@ approved for owners and renters. "Damage" = NOAA Storm Events property and crop 
 - Across 1,038 major disasters with at least $1M of linked damage, aid ∝ damage^0.53:
   **10× more damage brings only about 3.4× more aid**, so small disasters get more aid per dollar of damage.
 - Damage explains only 39% of the variation in aid (log scale). How well damage predicts aid by hazard
-  (Spearman ρ): Tropical 0.74, Flood 0.65, Winter 0.54, Severe Storm 0.54, Tornado 0.34, Fire 0.10.
+  (Spearman ρ): Hurricanes 0.74, Floods 0.65, Winter storms 0.54, Severe storms 0.54, Tornadoes 0.34, Wildfires 0.10.
 - Most aid relative to damage: Hurricane Sandy (NY 2012: $21.5B aid vs. $19.8M damage), Hurricane Beryl (TX 2024: $1.3B aid vs. $1.7M damage), Tropical Storm Isaias (NY 2020: $942.7M aid vs. $4.6M damage).
   These are mostly cases where NOAA recorded little damage in county records (e.g. coastal surge filed under marine zones), so they show the limits of NOAA damage estimates as much as generous aid.
 - Least aid relative to damage: Severe Storms And Tornadoes (CO 2008: $588.0K vs. $212.9M), Tornado, Severe Thunderstorms, And Hail (UT 1999: $923.8K vs. $319.1M), Severe Storms And Tornadoes (OH 2002: $969.4K vs. $164.2M). Mostly hail/tornado outbreaks, where damage is to insured private property.
@@ -67,7 +67,7 @@ approved for owners and renters. "Damage" = NOAA Storm Events property and crop 
 ## 5. Income and rural counties: same damage, different outcome
 ![](5_declared_by_income.png)
 
-- For county-years with **over $100M of storm damage, 95% of the lowest-income counties
+- For counties with **over $100M of storm damage, 95% of the lowest-income counties
   were declared, vs. 77% of the highest-income counties**. The same pattern holds at every damage level.
 - Rural counties were also declared more often than metro counties with similar damage
   (89% vs. 82% for damage over $100M).
@@ -77,11 +77,11 @@ approved for owners and renters. "Damage" = NOAA Storm Events property and crop 
 ## 6. Geography
 ![](6_region.png)
 
-- Aid per $1 of damage ranges from **$2.29 in FEMA Region 2 (NY, NJ, PR, VI)** to
-  **$0.16 in Region 8** (14× apart).
+- Aid per $1 of damage ranges from **$2.29 in FEMA Region 2 (NY, NJ, Puerto Rico, Virgin Is.)** to
+  **$0.16 in Region 8 (Mountain West)** (14× apart).
 - States where most storm damage never got a declaration (states with over $5B damage):
   AL 94%, IA 93%, AZ 92%, MO 81%, MN 79%, OH 77%.
-- Largest county-year losses with no declaration (mostly hailstorms in big metros):
+- Largest yearly county losses with no declaration (mostly hailstorms in big metros):
   Maricopa County, AZ 2010 ($4.0B), Jefferson County, CO 2017 ($2.9B), Dallas County, TX 2019 ($2.4B), Dallas County, TX 2012 ($2.1B), Bexar County, TX 2016 ($1.8B).
 
 ## 7. Renters vs. homeowners

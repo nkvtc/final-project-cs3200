@@ -24,6 +24,16 @@ HAZARDS = ["Tropical", "Flood", "Severe Storm", "Tornado", "Fire", "Winter"]
 INCOME_LABELS = ["Lowest 20%", "2nd", "Middle", "4th", "Highest 20%"]
 BIN_LABELS = ["$1–10M", "$10–100M", "Over $100M"]
 
+# Plain-English names for codes used in the FEMA data (shared with the app)
+HAZARD_LABEL = {"Tropical": "Hurricanes", "Flood": "Floods", "Severe Storm": "Severe storms",
+                "Tornado": "Tornadoes", "Fire": "Wildfires", "Winter": "Winter storms", "Drought": "Drought",
+                "Other weather": "Other weather", "Geologic": "Earthquakes & volcanoes",
+                "Non-weather": "Non-weather (COVID, attacks, etc.)"}
+DECLARATION_LABEL = {"DR": "Major disaster", "EM": "Emergency", "FM": "Fire management grant"}
+REGION_LABEL = {1: "New England", 2: "NY, NJ, Puerto Rico, Virgin Is.", 3: "Mid-Atlantic", 4: "Southeast",
+                5: "Great Lakes", 6: "South Central", 7: "Central Plains", 8: "Mountain West",
+                9: "Pacific Southwest", 10: "Pacific Northwest"}
+
 
 def compute(q):
     """q(sql) -> DataFrame. Returns a dict of tables plus 'facts' (headline numbers)."""
@@ -153,6 +163,7 @@ def money(x):
 def write_report(r, folder):
     import matplotlib
     import matplotlib.ticker
+    import matplotlib.text
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
@@ -166,6 +177,14 @@ def write_report(r, folder):
     f = r["facts"]
 
     def save(fig, name, title, subtitle):
+        # untitled vector copy for the poster (the poster supplies its own headings)
+        (folder / "poster").mkdir(exist_ok=True)
+        texts = [(t, t.get_fontsize()) for t in fig.findobj(matplotlib.text.Text)]
+        for t, size in texts:   # bigger text so labels stay readable when the chart is small on the poster
+            t.set_fontsize(size * 1.35)
+        fig.savefig(folder / "poster" / name.replace(".png", ".svg"))
+        for t, size in texts:
+            t.set_fontsize(size)
         fig.suptitle(title, x=0.01, ha="left", fontsize=14, fontweight="bold", color=INK, y=1.08)
         fig.text(0.01, 1.0, subtitle, ha="left", fontsize=10, color=INK2)
         fig.savefig(folder / name)
@@ -177,7 +196,7 @@ def write_report(r, folder):
     y = np.arange(len(h))
     ax.barh(y + 0.2, h.pct_damage * 100, 0.38, color=ORANGE, label="Share of storm damage")
     ax.barh(y - 0.2, h.pct_aid * 100, 0.38, color=BLUE, label="Share of FEMA aid")
-    ax.set_yticks(y, h.hazard_group); ax.set_xlabel("% of total, 1998–2024"); ax.grid(axis="y", visible=False)
+    ax.set_yticks(y, h.hazard_group.map(HAZARD_LABEL)); ax.set_xlabel("% of total, 1998–2024"); ax.grid(axis="y", visible=False)
     for yi, v in zip(y, h.pct_aid * 100):
         ax.text(v + 1, yi - 0.2, f"{v:.0f}%" if v >= 1 else f"{v:.1f}%", va="center", fontsize=9, color=INK)
     for yi, v in zip(y, h.pct_damage * 100):
@@ -204,7 +223,7 @@ def write_report(r, folder):
     sc = r["scale"]
     fig, ax = plt.subplots(figsize=(7, 4.8))
     colors = {"Tropical": BLUE, "Severe Storm": ORANGE, "Flood": AQUA}
-    names = {"Tropical": "Hurricane / tropical", "Severe Storm": "Severe storm", "Flood": "Flood", "Other": "Other"}
+    names = {"Tropical": "Hurricanes", "Severe Storm": "Severe storms", "Flood": "Floods", "Other": "Other"}
     grp = sc.hazard_group.where(sc.hazard_group.isin(colors), "Other")
     for g in ["Other", "Severe Storm", "Flood", "Tropical"]:
         gg = sc[grp == g]
@@ -229,7 +248,7 @@ def write_report(r, folder):
     ax.bar(dp.period.astype(str), dp.days, color=BLUE, width=0.6)
     for i, v in enumerate(dp.days):
         ax.text(i, v + 1, f"{v:.0f}", ha="center", fontsize=10, color=INK)
-    ax.set_ylabel("Median days, incident start → declaration"); ax.grid(axis="x", visible=False)
+    ax.set_ylabel("Median days to declare"); ax.grid(axis="x", visible=False)
     save(fig, "4_days_to_declare.png", "Major disaster declarations take four times as long as in 1998",
          "Median days from the start of a disaster to its declaration")
 
@@ -240,8 +259,8 @@ def write_report(r, folder):
     for k, (lab, gg) in enumerate(di.groupby("income", observed=True)):
         x = np.arange(len(BIN_LABELS)) + (k - 2) * 0.16
         ax.bar(x, gg.declared * 100, 0.15, color=shades[k], label=lab)
-    ax.set_xticks(np.arange(len(BIN_LABELS)), [f"County storm damage\nin a year: {b}" for b in BIN_LABELS])
-    ax.set_ylabel("% of county-years with a declaration"); ax.set_ylim(0, 120); ax.set_yticks(range(0, 101, 20)); ax.grid(axis="x", visible=False)
+    ax.set_xticks(np.arange(len(BIN_LABELS)), BIN_LABELS); ax.set_xlabel("Storm damage in the county that year")
+    ax.set_ylabel("% of counties declared that year"); ax.set_ylim(0, 120); ax.set_yticks(range(0, 101, 20)); ax.grid(axis="x", visible=False)
     ax.legend(title="County income (fifths)", ncol=5, fontsize=8, title_fontsize=9, loc="upper left")
     save(fig, "5_declared_by_income.png", "For the same damage, lower-income counties are declared more often",
          "Chance that a county with storm damage was in a disaster declaration that year")
@@ -249,12 +268,12 @@ def write_report(r, folder):
     # 6 region
     rg = r["region"].sort_values("aid_per_dollar")
     fig, ax = plt.subplots(figsize=(7, 4.2))
-    ax.barh(rg.fema_region.astype(str), rg.aid_per_dollar, color=BLUE, height=0.6)
+    ax.barh([f"{REGION_LABEL[r]} ({r})" for r in rg.fema_region], rg.aid_per_dollar, color=BLUE, height=0.6)
     for i, v in enumerate(rg.aid_per_dollar):
         ax.text(v + 0.03, i, f"${v:.2f}", va="center", fontsize=9, color=INK)
-    ax.set_ylabel("FEMA region"); ax.set_xlabel("Aid per $1 of storm damage"); ax.xaxis.set_major_formatter("${x:.1f}"); ax.grid(axis="y", visible=False)
+    ax.set_ylabel(""); ax.set_xlabel("Aid per $1 of storm damage"); ax.xaxis.set_major_formatter("${x:.1f}"); ax.grid(axis="y", visible=False)
     save(fig, "6_region.png", f"Aid per dollar of damage varies {rg.aid_per_dollar.max() / rg.aid_per_dollar.min():.0f}× across FEMA regions",
-         "Region 2 = NY, NJ, Puerto Rico, Virgin Islands · Region 8 = CO, MT, ND, SD, UT, WY")
+         "Aid per $1 of storm damage in each of FEMA's 10 regions (region number in brackets)")
 
     # markdown
     h = r["hazard"].set_index("hazard_group")
@@ -278,9 +297,9 @@ approved for owners and renters. "Damage" = NOAA Storm Events property and crop 
 ## 1. Hurricanes get most of the aid; floods and tornadoes get very little
 ![](1_hazard_mismatch.png)
 
-| Hazard | Share of damage | Share of aid | Aid per $1 damage | Damage inside a declared county-year |
+| Hazard | Share of damage | Share of aid | Aid per $1 damage | Damage in counties declared that year |
 |---|---|---|---|---|
-{rows(r["hazard"], lambda x: [x.hazard_group, f"{x.pct_damage:.0%}", f"{x.pct_aid:.0%}", f"${x.aid_per_dollar:.2f}", f"{x.pct_damage_declared:.0%}"])}
+{rows(r["hazard"], lambda x: [HAZARD_LABEL[x.hazard_group], f"{x.pct_damage:.0%}", f"{x.pct_aid:.0%}", f"${x.aid_per_dollar:.2f}", f"{x.pct_damage_declared:.0%}"])}
 
 - Hurricanes and tropical storms caused **{h.pct_damage['Tropical']:.0%} of storm damage but received {h.pct_aid['Tropical']:.0%} of aid**.
 - Floods caused **{h.pct_damage['Flood']:.0%} of damage but got {h.pct_aid['Flood']:.0%} of aid** (${h.aid_per_dollar['Flood']:.2f} per $1),
@@ -308,7 +327,7 @@ approved for owners and renters. "Damage" = NOAA Storm Events property and crop 
 - Across {f['scale_n']:,} major disasters with at least $1M of linked damage, aid ∝ damage^{f['scale_slope']:.2f}:
   **10× more damage brings only about {10 ** f['scale_slope']:.1f}× more aid**, so small disasters get more aid per dollar of damage.
 - Damage explains only {f['scale_r2']:.0%} of the variation in aid (log scale). How well damage predicts aid by hazard
-  (Spearman ρ): {", ".join(f"{x.hazard_group} {x.rho:.2f}" for x in r["scale_rho_by_hazard"].sort_values("rho", ascending=False).itertuples())}.
+  (Spearman ρ): {", ".join(f"{HAZARD_LABEL[x.hazard_group]} {x.rho:.2f}" for x in r["scale_rho_by_hazard"].sort_values("rho", ascending=False).itertuples())}.
 - Most aid relative to damage: {", ".join(f"{x.title} ({x.state_abbr} {x.yr}: {money(x.aid)} aid vs. {money(x.damage)} damage)" for x in r["over_funded"].head(3).itertuples())}.
   These are mostly cases where NOAA recorded little damage in county records (e.g. coastal surge filed under marine zones), so they show the limits of NOAA damage estimates as much as generous aid.
 - Least aid relative to damage: {", ".join(f"{x.title} ({x.state_abbr} {x.yr}: {money(x.aid)} vs. {money(x.damage)})" for x in r["under_funded"].head(3).itertuples())}. Mostly hail/tornado outbreaks, where damage is to insured private property.
@@ -324,7 +343,7 @@ approved for owners and renters. "Damage" = NOAA Storm Events property and crop 
 ## 5. Income and rural counties: same damage, different outcome
 ![](5_declared_by_income.png)
 
-- For county-years with **over $100M of storm damage, {di[('Over $100M', 'Lowest 20%')]:.0%} of the lowest-income counties
+- For counties with **over $100M of storm damage, {di[('Over $100M', 'Lowest 20%')]:.0%} of the lowest-income counties
   were declared, vs. {di[('Over $100M', 'Highest 20%')]:.0%} of the highest-income counties**. The same pattern holds at every damage level.
 - Rural counties were also declared more often than metro counties with similar damage
   ({da[('Over $100M', 'Rural')]:.0%} vs. {da[('Over $100M', 'Metro')]:.0%} for damage over $100M).
@@ -334,11 +353,11 @@ approved for owners and renters. "Damage" = NOAA Storm Events property and crop 
 ## 6. Geography
 ![](6_region.png)
 
-- Aid per $1 of damage ranges from **${rg.max():.2f} in FEMA Region {rg.idxmax()} (NY, NJ, PR, VI)** to
-  **${rg.min():.2f} in Region {rg.idxmin()}** ({rg.max() / rg.min():.0f}× apart).
+- Aid per $1 of damage ranges from **${rg.max():.2f} in FEMA Region {rg.idxmax()} ({REGION_LABEL[rg.idxmax()]})** to
+  **${rg.min():.2f} in Region {rg.idxmin()} ({REGION_LABEL[rg.idxmin()]})** ({rg.max() / rg.min():.0f}× apart).
 - States where most storm damage never got a declaration (states with over $5B damage):
   {", ".join(f"{s} {v:.0%}" for s, v in big.undeclared_share.head(6).items())}.
-- Largest county-year losses with no declaration (mostly hailstorms in big metros):
+- Largest yearly county losses with no declaration (mostly hailstorms in big metros):
   {", ".join(f"{x.county_name}, {x.state_abbr} {x.year} ({money(x.damage)})" for x in r["undeclared_top"].head(5).itertuples())}.
 
 ## 7. Renters vs. homeowners

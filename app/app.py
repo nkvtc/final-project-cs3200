@@ -29,9 +29,10 @@ BLUE, ORANGE, AQUA, GRAY = "#257de0", "#f47230", "#00b894", "#a3a3a3"
 SERIF = "'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif"
 
 # Map points: three hazard colors + gray "Other" (more hues can't be told apart on a scatter map)
-POINT_GROUP = {"Tropical": "Hurricane / tropical", "Flood": "Flood",
-               "Severe Storm": "Severe storm / tornado", "Tornado": "Severe storm / tornado"}
-POINT_COLORS = {"Hurricane / tropical": BLUE, "Severe storm / tornado": ORANGE, "Flood": AQUA, "Other": GRAY}
+HZ = insights.HAZARD_LABEL
+POINT_GROUP = {"Tropical": "Hurricanes", "Flood": "Floods",
+               "Severe Storm": "Severe storms & tornadoes", "Tornado": "Severe storms & tornadoes"}
+POINT_COLORS = {"Hurricanes": BLUE, "Severe storms & tornadoes": ORANGE, "Floods": AQUA, "Other": GRAY}
 
 st.markdown(f"""
 <style>
@@ -202,10 +203,12 @@ with st.sidebar:
     years = st.slider("Incident year", 1998, 2024, (1998, 2024))
     all_groups = sorted(D.hazard_group.dropna().unique())
     default = [g for g in all_groups if g not in ("Non-weather", "Geologic")]
-    groups = st.multiselect("Hazard type", all_groups, default=default)
+    groups = st.multiselect("Hazard type", all_groups, default=default, format_func=lambda g: HZ.get(g, g))
     states = st.multiselect("State", sorted(D.state_name.unique()), placeholder="All states")
     types = st.multiselect("Declaration type", ["DR", "EM", "FM"], default=["DR"],
-                           help="DR = major disaster, EM = emergency, FM = fire management")
+                           format_func=lambda t: insights.DECLARATION_LABEL[t],
+                           help="Major disaster: the full federal aid package. Emergency: short-term help to save "
+                                "lives and property. Fire management grant: help fighting a wildfire.")
     st.markdown("### Proportion")
     measure = st.radio("Compare payout against", ["Linked storm damage", "Population of declared counties"],
                        help="Linked storm damage = NOAA damage from storm reports in the declared counties "
@@ -301,6 +304,7 @@ def render_disasters():
     key = "payout" if rank_by == "Payout" else "ratio"
     t = t[t[key].notna()].sort_values(key, ascending=order == "Lowest first")
     tbl = t[["disaster_number", "title", "state_abbr", "year", "incident_type", "counties", "days_to_declare"]].copy()
+    tbl.insert(4, "kind", t.declaration_type.map(insights.DECLARATION_LABEL))
     tbl["payout_m"] = t.payout / 1e6
     tbl["damage_m"] = t.storm_damage / 1e6
     tbl["ratio"] = t.ratio
@@ -311,7 +315,7 @@ def render_disasters():
             "disaster_number": st.column_config.NumberColumn("#", format="%d"),
             "title": st.column_config.TextColumn("Title", width="medium"),
             "state_abbr": "State", "year": st.column_config.NumberColumn("Year", format="%d"),
-            "incident_type": "Type", "counties": "Counties",
+            "incident_type": "Type", "kind": "Declaration", "counties": "Counties",
             "days_to_declare": st.column_config.NumberColumn("Days to declare", format="%d"),
             "payout_m": st.column_config.NumberColumn("Payout ($M)", format="%.1f"),
             "damage_m": st.column_config.NumberColumn("Linked damage ($M)", format="%.1f"),
@@ -325,7 +329,7 @@ def render_disasters():
     pick = t.iloc[rows[0]] if rows else (t.iloc[0] if len(t) else paid.loc[paid.payout.idxmax()])
     dn = int(pick.disaster_number)
     st.markdown('<div class="rule" style="margin-top:1.6rem"></div>', unsafe_allow_html=True)
-    st.markdown(f'<div class="kicker">Disaster #{dn} · {pick.state_name} · {pick.incident_type}</div>',
+    st.markdown(f'<div class="kicker">{insights.DECLARATION_LABEL[pick.declaration_type]} #{dn} · {pick.state_name} · {pick.incident_type}</div>',
                 unsafe_allow_html=True)
     st.markdown(f"### {pick.title}")
     k = st.columns(6)
@@ -458,9 +462,10 @@ with tab_ins:
                 "insurance (not in our data) cover part of the gap.")
         hm = R["hazard"].melt("hazard_group", ["pct_damage", "pct_aid"], "measure", "share")
         hm["measure"] = hm.measure.map({"pct_damage": "Share of storm damage", "pct_aid": "Share of FEMA aid"})
+        hm["hazard_group"] = hm.hazard_group.map(HZ)
         fig = px.bar(hm, y="hazard_group", x="share", color="measure", barmode="group", orientation="h",
                      color_discrete_sequence=[ORANGE, BLUE], labels={"hazard_group": "", "share": ""},
-                     category_orders={"hazard_group": insights.HAZARDS},
+                     category_orders={"hazard_group": [HZ[h] for h in insights.HAZARDS]},
                      text=hm.share.map(lambda v: f"{v:.0%}" if v >= 0.01 else f"{v:.1%}"))
         fig.update_traces(marker_cornerradius=4, textposition="outside", cliponaxis=False)
         fig.update_layout(height=380, margin_t=60, xaxis=dict(tickformat=".0%", range=[0, 0.9]))
@@ -585,9 +590,11 @@ def preset_queries():
 
 
 PRESETS = {
-    "Largest disasters by payout": """SELECT disaster_number, title, state_abbr, incident_begin,
-       ROUND((public_aid_2024 + household_aid_2024) / 1e6, 1) AS payout_millions
+    "Largest weather disasters by payout": """SELECT disaster_number AS `Disaster #`, title AS `Disaster`, state_abbr AS `State`,
+       incident_begin AS `Began`, days_to_declare AS `Days to declare`,
+       ROUND((public_aid_2024 + household_aid_2024) / 1e6, 1) AS `Aid ($ millions, 2024)`
 FROM v_disaster_summary
+WHERE hazard_group NOT IN ('Non-weather', 'Geologic')   -- leave out COVID, attacks, earthquakes
 ORDER BY public_aid_2024 + household_aid_2024 DESC
 LIMIT 25""",
     **preset_queries(),
@@ -668,6 +675,7 @@ with tab_rq:
                FROM CountyHazardYear WHERE {gf} GROUP BY hazard_group""", gp)
     q1m = q1.melt("hazard_group", ["damage", "aid"], "measure", "dollars")
     q1m["measure"] = q1m.measure.map({"damage": "Storm damage (NOAA)", "aid": "FEMA aid"})
+    q1m["hazard_group"] = q1m.hazard_group.map(lambda g: HZ.get(g, g))
     fig = px.bar(q1m, y="hazard_group", x="dollars", color="measure", barmode="group", orientation="h",
                  labels={"hazard_group": "", "dollars": "2024 dollars"})
     fig.update_traces(marker_cornerradius=4)
@@ -738,6 +746,15 @@ with tab_about:
                   ORDER BY table_rows DESC""")
     left, right = st.columns([3, 2], gap="large")
     left.markdown("""
+#### Key terms
+- **Major disaster declaration**: the President's declaration that unlocks the full federal aid package.
+  Most of the analysis uses these.
+- **Emergency declaration**: smaller, short-term federal help to protect lives and property (e.g. before a hurricane).
+- **Fire management grant**: federal help paying for fighting a large wildfire.
+- **Public Assistance**: FEMA money to local governments to clear debris and rebuild roads, utilities and public buildings.
+- **Housing Assistance**: FEMA money to individual homeowners and renters for repairs and temporary housing.
+- **FEMA region**: FEMA splits the country into 10 regions, each with its own office.
+
 #### How the numbers are built
 - **Payout** = FEMA Public Assistance (federal share of every funded project) + Individuals and
   Households Program housing aid approved for owners and renters. Converted to 2024 dollars with the

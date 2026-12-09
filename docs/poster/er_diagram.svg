@@ -1,0 +1,95 @@
+<svg viewBox="0 0 900 640" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .ln { stroke: #333; stroke-width: 1.3; fill: none; }
+    .ent { fill: #dae8fc; stroke: #6c8ebf; stroke-width: 1.5; }
+    .rel { fill: #fff2cc; stroke: #d6b656; stroke-width: 1.5; }
+    .et { font: 14px Arial, sans-serif; text-anchor: middle; fill: #000; }
+    .rt { font: 11.5px Arial, sans-serif; text-anchor: middle; fill: #000; }
+    .cd { font: bold 12px Arial, sans-serif; fill: #b85450; }
+  </style>
+    <path d="M162 50 L388 50" class="ln"/>
+  <path d="M100 70 L100 160" class="ln"/>
+  <path d="M512 50 L780 50 L780 160" class="ln"/>
+  <path d="M162 180 L718 180" class="ln" stroke-dasharray="6 4"/>
+  <path d="M140 200 L410 300" class="ln"/>
+  <path d="M740 200 L490 300" class="ln"/>
+  <path d="M162 320 L388 320" class="ln"/>
+  <path d="M400 340 L150 440" class="ln"/>
+  <path d="M490 340 L600 430" class="ln"/>
+  <path d="M760 200 L680 430" class="ln"/>
+  <path d="M830 200 L830 430" class="ln"/>
+  <path d="M640 470 L640 545" class="ln"/>
+  <path d="M450 340 L450 615 L860 615 L860 470" class="ln"/>
+  <polygon points="275,28 323,50 275,72 227,50" class="rel"/>
+  <text x="275" y="54" class="rt">maps to</text>
+  <text x="170" y="43" class="cd">N</text>
+  <text x="378" y="43" class="cd">1</text>
+  <polygon points="100,93 148,115 100,137 52,115" class="rel"/>
+  <text x="100" y="119" class="rt">is a</text>
+  <text x="106" y="86" class="cd">1</text>
+  <text x="106" y="156" class="cd">N</text>
+  <polygon points="780,83 828,105 780,127 732,105" class="rel"/>
+  <text x="780" y="109" class="rt">is a</text>
+  <text x="518" y="43" class="cd">1</text>
+  <text x="786" y="156" class="cd">N</text>
+  <polygon points="440,158 488,180 440,202 392,180" class="rel" stroke-dasharray="6 4"/>
+  <text x="440" y="184" class="rt">part of</text>
+  <text x="170" y="173" class="cd">M</text>
+  <text x="706" y="173" class="cd">N</text>
+  <polygon points="275,228 323,250 275,272 227,250" class="rel"/>
+  <text x="275" y="254" class="rt">affects</text>
+  <text x="150" y="220" class="cd">M</text>
+  <text x="392" y="292" class="cd">N</text>
+  <polygon points="615,228 663,250 615,272 567,250" class="rel"/>
+  <text x="615" y="254" class="rt">covers</text>
+  <text x="700" y="206" class="cd">M</text>
+  <text x="500" y="292" class="cd">N</text>
+  <polygon points="275,298 323,320 275,342 227,320" class="rel"/>
+  <text x="275" y="324" class="rt">contains</text>
+  <text x="170" y="313" class="cd">1</text>
+  <text x="378" y="313" class="cd">N</text>
+  <polygon points="275,368 323,390 275,412 227,390" class="rel"/>
+  <text x="275" y="394" class="rt">has</text>
+  <text x="388" y="356" class="cd">1</text>
+  <text x="162" y="440" class="cd">N</text>
+  <polygon points="545,363 593,385 545,407 497,385" class="rel"/>
+  <text x="545" y="389" class="rt">receives</text>
+  <text x="514" y="344" class="cd">1</text>
+  <text x="586" y="428" class="cd">N</text>
+  <polygon points="720,293 768,315 720,337 672,315" class="rel"/>
+  <text x="720" y="319" class="rt">funds</text>
+  <text x="770" y="220" class="cd">1</text>
+  <text x="692" y="424" class="cd">N</text>
+  <polygon points="830,293 878,315 830,337 782,315" class="rel"/>
+  <text x="830" y="319" class="rt">funds</text>
+  <text x="836" y="222" class="cd">1</text>
+  <text x="836" y="424" class="cd">N</text>
+  <polygon points="640,486 688,508 640,530 592,508" class="rel"/>
+  <text x="640" y="512" class="rt">type of</text>
+  <text x="646" y="486" class="cd">N</text>
+  <text x="646" y="541" class="cd">1</text>
+  <polygon points="655,593 703,615 655,637 607,615" class="rel"/>
+  <text x="655" y="619" class="rt">receives</text>
+  <text x="456" y="356" class="cd">1</text>
+  <text x="866" y="486" class="cd">N</text>
+  <rect x="38.0" y="30.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="100" y="55" class="et">Event Type</text>
+  <rect x="388.0" y="30.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="450" y="55" class="et">Incident Type</text>
+  <rect x="38.0" y="160.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="100" y="185" class="et">Storm Event</text>
+  <rect x="718.0" y="160.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="780" y="185" class="et">Disaster</text>
+  <rect x="38.0" y="300.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="100" y="325" class="et">State</text>
+  <rect x="388.0" y="300.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="450" y="325" class="et">County</text>
+  <rect x="38.0" y="440.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="100" y="465" class="et">County Year</text>
+  <rect x="578.0" y="430.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="640" y="455" class="et">Aid Project</text>
+  <rect x="768.0" y="430.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="830" y="455" class="et">Household Aid</text>
+  <rect x="578.0" y="545.0" width="124" height="40" rx="3" class="ent"/>
+  <text x="640" y="570" class="et">Damage Category</text>
+</svg>

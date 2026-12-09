@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Poster: Storm Damage and Disaster Aid</title>
+<!-- 48 x 36 in tri-fold poster. Build the PDFs with: python scripts/build_poster.py -->
+<style>
+  @page { size: 48in 36in; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 48in; height: 36in; background: #f7f8fb; color: #1f2937;
+    font-family: Arial, Helvetica, sans-serif; font-size: 25pt; line-height: 1.32;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .page { padding: 0.35in 0.4in 0.3in; height: 36in; display: flex; flex-direction: column; gap: 0.3in; }
+
+  /* header band */
+  .header { background: #f8efdf; border: 2pt solid #e6d9bf; border-radius: 0.3in; height: 4.4in;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .group { font-size: 30pt; font-weight: bold; color: #4b5563; letter-spacing: 0.04em; }
+  .title { font-size: 84pt; font-weight: bold; color: #1f2937; margin: 0.08in 0 0.06in; line-height: 1.05; }
+  .subtitle { font-size: 36pt; color: #374151; margin-bottom: 0.12in; }
+  .names { font-size: 32pt; color: #111827; }
+
+  /* three panels */
+  .panels { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.32in; min-height: 0; }
+  .panel { border: 3pt solid #7d9bcf; border-radius: 0.45in; background: #fff; padding: 0.3in 0.3in 0.25in;
+           display: flex; flex-direction: column; gap: 0.22in; min-height: 0; }
+  .sec { display: flex; flex-direction: column; min-height: 0; }
+  .sec h2 { margin: 0; font-size: 38pt; font-weight: bold; color: #13294b; padding: 0.05in 0.16in;
+            border-bottom: 2pt solid #b9c7dc; border-radius: 0.06in 0.06in 0 0; letter-spacing: 0.01em; }
+  .left .sec h2 { background: #dce8f5; }
+  .center .sec h2 { background: #ddefe8; border-color: #b7d6c9; }
+  .right .sec h2 { background: #f8ecd6; border-color: #e3cfa6; }
+  .body { border: 2pt solid #d7dde8; border-top: none; border-radius: 0 0 0.22in 0.22in; padding: 0.16in 0.2in 0.18in; }
+  .grow { flex: 1; min-height: 0; }
+  .grow .body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+  p { margin: 0 0 0.1in; }
+  ul { margin: 0.04in 0 0.06in; padding-left: 0.42in; }
+  li { margin-bottom: 0.05in; }
+  ol { margin: 0.04in 0 0.04in; padding-left: 0.5in; }
+  b, .hl { color: #0f2f63; }
+  .hl { font-weight: bold; }
+  .muted { color: #5b6472; }
+  .small { font-size: 21pt; }
+  .tiny { font-size: 18pt; }
+  code, pre { font-family: Consolas, "Courier New", monospace; }
+  pre { background: #f3f5f9; border-left: 6pt solid #7d9bcf; margin: 0.06in 0 0.08in; padding: 0.08in 0.12in;
+        font-size: 16.5pt; line-height: 1.25; white-space: pre-wrap; border-radius: 0.06in; }
+
+  /* data table */
+  table { border-collapse: collapse; width: 100%; font-size: 20pt; }
+  th { text-align: left; color: #13294b; border-bottom: 2.5pt solid #13294b; padding: 0.03in 0.08in; }
+  td { border-bottom: 1pt solid #dfe3ea; padding: 0.035in 0.08in; vertical-align: top; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+
+  /* pipeline */
+  .pipe { display: flex; align-items: stretch; gap: 0.06in; margin: 0.1in 0 0.12in; }
+  .step { flex: 1; background: #eef3fa; border: 2pt solid #b9c7dc; border-radius: 0.12in; padding: 0.08in 0.06in;
+          text-align: center; font-size: 18.5pt; line-height: 1.2; }
+  .step b { display: block; font-size: 20pt; margin-bottom: 0.03in; }
+  .arrow { align-self: center; font-size: 30pt; color: #7d9bcf; }
+
+  /* numbers strip */
+  .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.12in; margin-top: 0.06in; }
+  .num { text-align: center; background: #f3f6fb; border-radius: 0.12in; padding: 0.08in 0.04in; }
+  .num .v { font-size: 40pt; font-weight: bold; color: #0f2f63; line-height: 1.05; }
+  .num .l { font-size: 17pt; color: #4b5563; line-height: 1.15; }
+
+  /* ER */
+  .er { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .er svg { width: 100%; height: 100%; }
+
+  /* use cases */
+  .cases { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 0.18in; flex: 1; min-height: 0; }
+  .case { border: 2pt solid #cfe2da; border-radius: 0.16in; padding: 0.12in 0.15in; display: flex; flex-direction: column;
+          min-height: 0; background: #fbfdfc; }
+  .case h3 { margin: 0 0 0.04in; font-size: 25pt; color: #0f3d33; line-height: 1.15; }
+  .case h3 .k { display: inline-block; background: #2f7d67; color: #fff; border-radius: 50%; width: 0.46in; height: 0.46in;
+                text-align: center; line-height: 0.46in; font-size: 22pt; margin-right: 0.08in; }
+  .case .out { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .case .out img { max-width: 100%; max-height: 100%; }
+  .case .why { font-size: 19.5pt; line-height: 1.25; margin: 0.04in 0 0; }
+  .case table { font-size: 18pt; }
+
+  /* app screenshots */
+  .shot { width: 100%; border: 2pt solid #d7dde8; border-radius: 0.1in; display: block; }
+  .cap { font-size: 18pt; color: #5b6472; margin: 0.05in 0 0.12in; }
+
+  /* findings tiles */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.14in; margin: 0.04in 0 0.12in; }
+  .tile { background: #fbf4e6; border-left: 8pt solid #d9a441; border-radius: 0.1in; padding: 0.08in 0.14in; }
+  .tile .v { font-size: 52pt; font-weight: bold; color: #7a4b00; line-height: 1.0; }
+  .tile .l { font-size: 19pt; line-height: 1.2; color: #3b3326; }
+  .refs { font-size: 16.5pt; line-height: 1.25; padding-left: 0.4in; margin: 0; }
+  .refs li { margin-bottom: 0.03in; }
+  .foot { font-size: 15pt; color: #6b7280; text-align: center; margin-top: auto; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <div class="group">GROUP NUMBER: ______</div>
+    <div class="title">Where Does Disaster Aid Go?</div>
+    <div class="subtitle">Linking Storm Damage to FEMA Aid in Every U.S. County, 1998–2024</div>
+    <div class="names">[Team member names, alphabetical order]</div>
+  </div>
+
+  <div class="panels">
+
+    <!-- ===================== LEFT ===================== -->
+    <div class="panel left">
+      <div class="sec">
+        <h2>ABSTRACT</h2>
+        <div class="body">
+          We built a MySQL database that links <span class="hl">1.56 million NOAA storm reports</span> to
+          <span class="hl">3,508 FEMA disaster declarations</span>, <span class="hl">1.1 million aid records</span> and
+          Census income data for every U.S. county from 1998 to 2024. A Python pipeline cleans and joins five
+          public datasets, SQL matches each storm to the disaster it belongs to, and a web app lets anyone map,
+          compare and query disasters. We found that <span class="hl">aid follows hurricanes, not total damage</span>:
+          almost half of all storm damage never gets a federal declaration, and 1% of disasters receive 61% of the money.
+        </div>
+      </div>
+
+      <div class="sec">
+        <h2>INTRODUCTION</h2>
+        <div class="body">
+          <p><b>Problem.</b> When storms strike, does federal aid match the damage? FEMA aid only flows after a
+          disaster is officially declared, and NOAA and FEMA record the same events in separate, incompatible systems.</p>
+          <p><b>Why it matters.</b> Billion-dollar disasters are becoming more common, and people ask whether
+          lower-income and rural communities get their fair share.</p>
+          <p style="margin-bottom:0.02in"><b>Our questions</b></p>
+          <ol>
+            <li>Which disaster types cause the most damage, and which get the most aid?</li>
+            <li>How much aid is given per dollar of damage, by type and place?</li>
+            <li>How long does a disaster declaration take, and is it changing?</li>
+            <li>Do lower-income or rural counties get less aid for similar damage?</li>
+            <li>Are renters approved for aid as often as homeowners?</li>
+          </ol>
+          <p style="margin:0.04in 0 0"><b>Goal:</b> one integrated database plus an app to explore, map and query it.</p>
+        </div>
+      </div>
+
+      <div class="sec grow">
+        <h2>DATA SOURCES &amp; METHODS</h2>
+        <div class="body">
+          <table>
+            <tr><th>Source</th><th>What it gives us</th><th class="n">Rows</th></tr>
+            <tr><td>NOAA Storm Events</td><td>Every storm report, with damage $</td><td class="n">1.56M</td></tr>
+            <tr><td>OpenFEMA Declarations</td><td>Disasters and the counties covered</td><td class="n">49K</td></tr>
+            <tr><td>OpenFEMA Public Assistance</td><td>Aid to local governments, by project</td><td class="n">841K</td></tr>
+            <tr><td>OpenFEMA Housing Assistance</td><td>Aid to homeowners and renters</td><td class="n">298K</td></tr>
+            <tr><td>Census SAIPE + population</td><td>County income, poverty, population</td><td class="n">85K</td></tr>
+            <tr><td>USDA · NWS · BLS</td><td>Rural codes, weather zones, inflation</td><td class="n">—</td></tr>
+          </table>
+
+          <div class="pipe">
+            <div class="step"><b>Download</b>Python script, public APIs</div><div class="arrow">›</div>
+            <div class="step"><b>Clean</b>pandas, one CSV per table</div><div class="arrow">›</div>
+            <div class="step"><b>Load</b>MySQL 8, 14 tables</div><div class="arrow">›</div>
+            <div class="step"><b>Link</b>storms → disasters in SQL</div><div class="arrow">›</div>
+            <div class="step"><b>Use</b>views, app, analysis</div>
+          </div>
+
+          <ul>
+            <li>Turned damage text like <code>"1.5M"</code> into dollars; <b>missing damage kept as NULL</b>, not 0.</li>
+            <li>40% of storms are recorded by <b>weather zone</b>, not county: mapped them to counties with the
+              NWS zone file and split damage evenly.</li>
+            <li>Standardized every location to a <b>5-digit county FIPS code</b>; grouped NOAA's 56 event types into FEMA hazard types.</li>
+            <li>Matched a storm to a disaster when it hit a <b>declared county during the incident period</b>: 137K links.</li>
+            <li>Converted all dollars to <b>2024 dollars</b> with the Consumer Price Index.</li>
+          </ul>
+          <p class="small" style="margin:0"><b>Tools:</b> Python (pandas, mysql-connector), MySQL 8, SQL views,
+            Streamlit + Plotly, matplotlib, GitHub.</p>
+
+          <p style="margin:0.14in 0 0.04in"><b>Data quality checks</b></p>
+          <div class="nums">
+            <div class="num"><div class="v">33%</div><div class="l">of storm reports have no damage value</div></div>
+            <div class="num"><div class="v">88%</div><div class="l">of zone-based storms mapped to counties</div></div>
+            <div class="num"><div class="v">95%</div><div class="l">of household aid matched to a county</div></div>
+            <div class="num"><div class="v">4.6%</div><div class="l">of public aid is statewide (no county)</div></div>
+          </div>
+          <p style="margin:0.14in 0 0.04in"><b>Final database</b></p>
+          <div class="nums">
+            <div class="num"><div class="v">4.6M</div><div class="l">rows loaded</div></div>
+            <div class="num"><div class="v">14</div><div class="l">tables</div></div>
+            <div class="num"><div class="v">3,247</div><div class="l">counties</div></div>
+            <div class="num"><div class="v">27</div><div class="l">years</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== CENTER ===================== -->
+    <div class="panel center">
+      <div class="sec grow" style="flex: 0.82">
+        <h2>DATABASE DESIGN</h2>
+        <div class="body">
+          <div class="er">%%ER_SVG%%</div>
+          <p class="tiny muted" style="margin:0.04in 0 0.06in; text-align:center">Conceptual model (Chen notation): boxes are
+            entities, diamonds are relationships; 1 = one, N or M = many.</p>
+          <ul class="small" style="margin-bottom:0">
+            <li><b>County</b> is the hub: NOAA, FEMA and Census data all join on the county code.</li>
+            <li>A storm can belong to many disasters and a disaster has many storms: the many-to-many
+              <b>part of</b> relationship is stored in its own table (EventDisasterLink).</li>
+            <li>Lookup tables translate NOAA event types into FEMA incident types so the two agencies can be compared.
+              Views adjust for inflation; a summary table makes maps load instantly.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="sec grow">
+        <h2>USE CASES</h2>
+        <div class="body">
+          <div class="cases">
+            <div class="case">
+              <h3><span class="k">1</span>Which hazards get aid in proportion to damage?</h3>
+<pre>SELECT hazard_group, SUM(storm_damage) AS damage,
+       SUM(public_aid + household_aid) AS aid
+FROM CountyHazardYear GROUP BY hazard_group;</pre>
+              <div class="out"><img src="../findings/poster/1_hazard_mismatch.svg" alt=""></div>
+              <p class="why">Hurricanes caused <b>37%</b> of storm damage but got <b>78%</b> of aid; floods caused 30% for 6%.</p>
+            </div>
+            <div class="case">
+              <h3><span class="k">2</span>Which storm reports belong to which disaster?</h3>
+<pre>INSERT INTO EventDisasterLink    -- simplified
+SELECT sec.event_id, dc.disaster_number, sec.county_fips
+FROM StormEventCounty sec JOIN StormEvent se USING (event_id)
+JOIN DisasterCounty dc USING (county_fips)
+JOIN Disaster d USING (disaster_number)
+WHERE se.begin_date BETWEEN d.incident_begin AND d.incident_end;</pre>
+              <div class="out">
+                <table>
+                  <tr><th>Disaster</th><th class="n">Storm reports</th><th class="n">Damage</th><th class="n">Aid</th></tr>
+                  <tr><td>Katrina, LA 2005</td><td class="n">82</td><td class="n">$9.8B</td><td class="n">$29.9B</td></tr>
+                  <tr><td>Harvey, TX 2017</td><td class="n">186</td><td class="n">$65.4B</td><td class="n">$5.9B</td></tr>
+                  <tr><td>Ian, FL 2022</td><td class="n">160</td><td class="n">$17.4B</td><td class="n">$4.3B</td></tr>
+                  <tr><td>Sandy, NY 2012</td><td class="n">52</td><td class="n">$0.02B</td><td class="n">$21.5B</td></tr>
+                </table>
+              </div>
+              <p class="why">Harvey's storms did <b>7× Katrina's damage</b> yet drew one-fifth of the aid. Sandy shows the limits
+                of NOAA estimates: storm-surge damage was not filed in county records.</p>
+            </div>
+            <div class="case">
+              <h3><span class="k">3</span>Are disaster declarations getting slower?</h3>
+<pre>SELECT YEAR(incident_begin) AS year, days_to_declare
+FROM v_disaster_summary
+WHERE declaration_type = 'DR';   -- major disasters</pre>
+              <div class="out"><img src="../findings/poster/4_days_to_declare.svg" alt=""></div>
+              <p class="why">The median wait rose from <b>15 days</b> (1998–2004) to <b>64 days</b> (2020–24).
+                Hurricanes: 8 days; floods: 57.</p>
+            </div>
+            <div class="case">
+              <h3><span class="k">4</span>Same damage, different outcome by income?</h3>
+<pre>SELECT income_fifth, damage_bin, AVG(disasters > 0)
+FROM (SELECT ..., NTILE(5) OVER (PARTITION BY year
+      ORDER BY median_household_inc) AS income_fifth
+      FROM CountyHazardYear JOIN CountyYear ...) t
+GROUP BY income_fifth, damage_bin;</pre>
+              <div class="out"><img src="../findings/poster/5_declared_by_income.svg" alt=""></div>
+              <p class="why">With over $100M of damage, <b>95%</b> of the lowest-income counties were declared vs.
+                <b>77%</b> of the highest-income ones.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== RIGHT ===================== -->
+    <div class="panel right">
+      <div class="sec">
+        <h2>APPLICATION INTERFACE</h2>
+        <div class="body">
+          <img class="shot" src="img/app_map_crop.png" alt="">
+          <p class="cap">Disaster map: one point per disaster, sized by aid and colored by hazard.</p>
+          <img class="shot" src="img/app_detail_crop.png" alt="">
+          <p class="cap">Click a disaster: aid by county (blue), its linked NOAA storm reports (orange), what the aid paid for.</p>
+          <ul class="small" style="margin-bottom:0">
+            <li><b>Filter</b> by year, hazard, state and declaration type; rank disasters by payout or aid per $1 of damage.</li>
+            <li><b>Query page</b> runs read-only SQL live against MySQL and exports CSV.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="sec grow">
+        <h2>CONCLUSIONS</h2>
+        <div class="body">
+          <div class="tiles">
+            <div class="tile"><div class="v">47%</div><div class="l">of storm damage happened where <b>no disaster was declared</b> that year</div></div>
+            <div class="tile"><div class="v">61%</div><div class="l">of all aid went to the <b>top 1% of disasters</b> (14 of 1,485)</div></div>
+            <div class="tile"><div class="v">3.4×</div><div class="l">more aid for <b>10× more damage</b>: aid grows slower than damage</div></div>
+            <div class="tile"><div class="v">14×</div><div class="l">gap in aid per $1 of damage between FEMA regions (NY/NJ/PR vs. Mountain West)</div></div>
+          </div>
+          <ul class="small">
+            <li><b>Built</b> a 14-table database joining five federal datasets (4.6M rows) and a working explorer app.</li>
+            <li><b>Rural</b> counties are declared more often, but get <b>$0.18</b> per $1 of damage vs. $0.26 for metro.
+              <b>Renters</b> are approved slightly less often than owners (45.8% vs. 47.7%).</li>
+            <li><b>Limitations:</b> NOAA damage is an estimate; aid excludes flood insurance and SBA loans;
+              results are descriptive, not causal.</li>
+            <li><b>Next:</b> add flood-insurance claims, model the chance of a declaration, put the app online.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h2>REFERENCES</h2>
+        <div class="body">
+          <ol class="refs">
+            <li>NOAA National Centers for Environmental Information. <i>Storm Events Database</i>, 1998–2024. ncei.noaa.gov/stormevents</li>
+            <li>FEMA. <i>OpenFEMA: Disaster Declarations Summaries v2; Public Assistance Funded Projects Details v2; Housing Assistance Program Data (Owners, Renters) v2</i>. fema.gov/openfema</li>
+            <li>U.S. Census Bureau. <i>Small Area Income and Poverty Estimates; County Population Estimates</i>. census.gov</li>
+            <li>USDA Economic Research Service. <i>Rural-Urban Continuum Codes, 2023</i>. ers.usda.gov</li>
+            <li>National Weather Service. <i>Zone–County Correlation File</i>; BLS. <i>Consumer Price Index (CPI-U)</i>.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="foot">Code and app: github.com/nkvtc/final-project-cs3200</div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>
