@@ -137,7 +137,7 @@ Full write-up with charts in [docs/findings/findings.md](docs/findings/findings.
 
 ## Poster
 The poster is built from letter-size pages that you print, cut out and glue onto a tri-fold board:
-**`docs/poster/Poster_print_pages.pdf`**. Page 1 says where each piece goes. Print at 100% (actual size).
+**`docs/poster/Poster_print_pages.pdf`**. A 4-page bold handout of the conclusions is in `docs/poster/Conclusions_print.pdf`. Page 1 says where each piece goes. Print at 100% (actual size).
 
 To change it, edit `docs/poster/print_pages.html` (group number and team names are on the title pages), then run
 `python scripts/build_poster.py`. `python scripts/poster_maps.py` redraws the two full-page maps from the database.
