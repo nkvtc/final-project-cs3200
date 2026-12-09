@@ -18,6 +18,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from db import ROOT, connect  # noqa: E402
+import insights  # noqa: E402
 
 st.set_page_config(page_title="Disaster Aid Explorer", layout="wide")
 
@@ -64,8 +65,17 @@ pio.templates.default = "plotly_white+paper"
 # ------------------------------------------------------------------ data helpers
 
 @st.cache_resource
-def get_conn():
+def _conn():
     return connect()
+
+
+def get_conn():
+    try:
+        return _conn()
+    except Exception as e:  # most often: the MySQL server (or the Docker container running it) is not started
+        st.error(f"Can't connect to MySQL ({e}). Start your MySQL server (or `docker start cs3200test` if you use "
+                 "the Docker setup), check the settings in `.env`, then refresh this page.")
+        st.stop()
 
 
 def to_frame(cur):
@@ -220,8 +230,8 @@ else:
     f["ratio"] = np.where(f.population > 0, f.payout / f.population, np.nan)
     ratio_label, ratio_fmt = "Aid per resident", (lambda r: f"${r:,.2f}")
 
-tab_dis, tab_query, tab_rq, tab_about = st.tabs(
-    ["Disasters", "Query the database", "Research questions", "About the data"])
+tab_dis, tab_ins, tab_query, tab_rq, tab_about = st.tabs(
+    ["Disasters", "Insights", "Query the database", "Research questions", "About the data"])
 
 
 # ------------------------------------------------------------------ tab 1: disasters
@@ -402,6 +412,160 @@ def render_disasters():
 
 with tab_dis:
     render_disasters()
+
+
+
+# ------------------------------------------------------------------ tab: insights (same numbers as scripts/insights.py)
+
+@st.cache_data(show_spinner="Finding patterns (about 20 seconds the first time)...", ttl=3600)
+def insight_data():
+    return insights.compute(q)
+
+
+def stat(col, label, value, sub):
+    col.markdown(f'<div class="card"><div class="kicker">{label}</div><div class="num">{value}</div>'
+                 f'<div class="meta">{sub}</div></div>', unsafe_allow_html=True)
+
+
+def finding(title, text):
+    st.markdown(f"#### {title}")
+    st.markdown(f'<div class="lede">{text}</div>', unsafe_allow_html=True)
+
+
+with tab_ins:
+    R = insight_data()
+    F = R["facts"]
+    hz = R["hazard"].set_index("hazard_group")
+    dp = R["days_period"]
+    st.markdown('<div class="lede">Patterns across all weather disasters, 1998–2024 (not affected by the sidebar '
+                'filters). The same numbers and poster-ready charts are in <code>docs/findings/</code>.</div>',
+                unsafe_allow_html=True)
+    c = st.columns(4)
+    stat(c[0], "Damage with no declaration", f"{F['pct_damage_undeclared']:.0%}",
+         "of recorded storm damage was in counties that got no declaration that year")
+    stat(c[1], "Top 1% of disasters", f"{F['top1_share']:.0%}", "of all aid went to 14 disasters")
+    stat(c[2], "Aid vs. damage", f"{10 ** F['scale_slope']:.1f}×", "more aid for 10× more damage")
+    stat(c[3], "Days to declare", f"{dp.days.iloc[0]:.0f} → {dp.days.iloc[-1]:.0f}",
+         f"median, {dp.period.iloc[0]} vs. {dp.period.iloc[-1]}")
+    st.markdown('<div class="rule" style="margin-top:1.2rem"></div>', unsafe_allow_html=True)
+
+    left, right = st.columns(2, gap="large")
+    with left:
+        finding("1. Hurricanes get most of the aid; floods and tornadoes get little",
+                f"Hurricanes caused {hz.pct_damage['Tropical']:.0%} of storm damage but got {hz.pct_aid['Tropical']:.0%} "
+                f"of aid. Floods caused {hz.pct_damage['Flood']:.0%} of damage for {hz.pct_aid['Flood']:.0%} of aid, "
+                f"tornadoes {hz.pct_damage['Tornado']:.0%} for {hz.pct_aid['Tornado']:.1%}. Flood insurance and private "
+                "insurance (not in our data) cover part of the gap.")
+        hm = R["hazard"].melt("hazard_group", ["pct_damage", "pct_aid"], "measure", "share")
+        hm["measure"] = hm.measure.map({"pct_damage": "Share of storm damage", "pct_aid": "Share of FEMA aid"})
+        fig = px.bar(hm, y="hazard_group", x="share", color="measure", barmode="group", orientation="h",
+                     color_discrete_sequence=[ORANGE, BLUE], labels={"hazard_group": "", "share": ""},
+                     category_orders={"hazard_group": insights.HAZARDS},
+                     text=hm.share.map(lambda v: f"{v:.0%}" if v >= 0.01 else f"{v:.1%}"))
+        fig.update_traces(marker_cornerradius=4, textposition="outside", cliponaxis=False)
+        fig.update_layout(height=380, margin_t=60, xaxis=dict(tickformat=".0%", range=[0, 0.9]))
+        show(fig)
+    with right:
+        finding("2. A handful of disasters receive most of the money",
+                f"The top 1% of major disasters got {F['top1_share']:.0%} of all aid and the top 10% got "
+                f"{F['top10_share']:.0%}. The median major disaster received {money(F['median_payout'])}; "
+                f"the average was {money(F['mean_payout'])}.")
+        cc = R["concentration"]
+        fig = go.Figure()
+        fig.add_scatter(x=cc.pct_disasters, y=cc.pct_aid, mode="lines", line=dict(color=BLUE, width=2),
+                        name="Cumulative share of aid",
+                        hovertemplate="Top %{x:.1%} of disasters → %{y:.0%} of aid<extra></extra>")
+        fig.add_scatter(x=[0, 1], y=[0, 1], mode="lines", line=dict(color=INK_2, width=1, dash="dash"),
+                        name="Equal split", hoverinfo="skip")
+        fig.update_layout(height=380, margin_t=60, xaxis=dict(tickformat=".0%", title="Major disasters, largest first"),
+                          yaxis=dict(tickformat=".0%", title="Share of all aid"))
+        show(fig)
+
+    left, right = st.columns(2, gap="large")
+    with left:
+        finding("3. Aid grows more slowly than damage",
+                f"Across {F['scale_n']:,} major disasters, 10× more damage brings only about "
+                f"{10 ** F['scale_slope']:.1f}× more aid, and damage explains only {F['scale_r2']:.0%} of the "
+                "variation (log scale). Points far above the line mostly have under-recorded NOAA damage.")
+        sc = R["scale"].copy()
+        sc["group"] = sc.hazard_group.map(POINT_GROUP).fillna("Other")
+        sc["label"] = sc.title + " (" + sc.state_abbr + " " + sc.yr.astype(str) + ")"
+        sc["Damage"], sc["Aid"] = sc.damage.map(money), sc.aid.map(money)
+        fig = px.scatter(sc, x="damage", y="aid", color="group", log_x=True, log_y=True, opacity=0.6,
+                         color_discrete_map=POINT_COLORS, category_orders={"group": list(POINT_COLORS)},
+                         hover_name="label", hover_data={"Damage": True, "Aid": True, "damage": False, "aid": False,
+                                                         "group": False},
+                         labels={"damage": "Linked storm damage", "aid": "FEMA aid"})
+        xs = np.logspace(6, np.log10(sc.damage.max()), 40)
+        k = sc.predicted.iloc[0] / sc.damage.iloc[0] ** F["scale_slope"]
+        fig.add_scatter(x=xs, y=k * xs ** F["scale_slope"], mode="lines", line=dict(color=INK, width=2),
+                        name=f"Fit (slope {F['scale_slope']:.2f})", hoverinfo="skip")
+        fig.add_scatter(x=xs, y=xs, mode="lines", line=dict(color=INK_2, width=1, dash="dash"),
+                        name="$1 aid per $1 damage", hoverinfo="skip")
+        fig.update_traces(marker_size=7, selector=dict(mode="markers"))
+        fig.update_layout(height=420, margin_t=70, xaxis_tickprefix="$", yaxis_tickprefix="$",
+                          xaxis_tickformat=".0s", yaxis_tickformat=".0s")
+        show(fig)
+    with right:
+        dh = R["days_hazard"].set_index("hazard_group").days
+        finding("4. Declarations are getting slower",
+                f"The median time from the start of a disaster to a major declaration rose from {dp.days.iloc[0]:.0f} "
+                f"days to {dp.days.iloc[-1]:.0f} days. Hurricanes are declared fastest ({dh['Tropical']:.0f} days), "
+                f"floods slowest ({dh['Flood']:.0f} days).")
+        fig = px.bar(dp, x=dp.period.astype(str), y="days", text=dp.days.map("{:.0f}".format),
+                     labels={"x": "", "period": "", "days": "Median days to declare"}, color_discrete_sequence=[BLUE])
+        fig.update_traces(marker_cornerradius=4, textposition="outside", cliponaxis=False,
+                          hovertemplate="%{x}: %{y:.0f} days<extra></extra>")
+        fig.update_layout(height=420, margin_t=70, bargap=0.4)
+        show(fig)
+
+    left, right = st.columns(2, gap="large")
+    with left:
+        di = R["declared_by_income"]
+        ar = R["aid_ratio_by_area"].set_index("area").aid_per_dollar
+        top = di[di.bin == insights.BIN_LABELS[-1]].set_index("income").declared
+        finding("5. Same damage, different outcome",
+                f"Counties with over $100M of storm damage in a year were declared {top.iloc[0]:.0%} of the time in "
+                f"the lowest-income fifth vs. {top.iloc[-1]:.0%} in the highest. Rural counties are declared more "
+                f"often too, but once declared get ${ar['Rural']:.2f} per $1 of damage vs. ${ar['Metro']:.2f} for "
+                "metro counties. Lower-income counties cluster in the hurricane belt, which explains part of this.")
+        fig = px.bar(di, x="bin", y="declared", color="income", barmode="group",
+                     color_discrete_sequence=["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"],
+                     labels={"bin": "County storm damage in a year", "declared": "Share declared", "income": ""},
+                     category_orders={"income": insights.INCOME_LABELS, "bin": insights.BIN_LABELS})
+        fig.update_traces(marker_cornerradius=3, hovertemplate="%{x}: %{y:.0%} declared<extra></extra>")
+        fig.update_layout(height=400, margin_t=70, yaxis=dict(tickformat=".0%", range=[0, 1]))
+        show(fig)
+    with right:
+        st_ = R["state"]
+        rg = R["region"].set_index("fema_region").aid_per_dollar
+        finding("6. Where storm damage goes undeclared",
+                f"Aid per $1 of damage ranges from ${rg.max():.2f} in FEMA Region {rg.idxmax()} (NY, NJ, PR, VI) "
+                f"to ${rg.min():.2f} in Region {rg.idxmin()} (Mountain West). The map shows the share of each state's "
+                "storm damage that happened in counties with no declaration that year: mostly hail and tornado states.")
+        fig = px.choropleth(st_, locations="state_abbr", locationmode="USA-states", color="undeclared_share",
+                            scope="usa", range_color=(0, 1),
+                            color_continuous_scale=[[0, "#eef5fe"], [0.5, "#6aabf1"], [1, "#0e3d7e"]],
+                            hover_data={"undeclared_share": ":.0%", "damage": ":$,.0f", "state_abbr": False},
+                            labels={"undeclared_share": "Undeclared", "damage": "Storm damage"})
+        fig.update_layout(height=400, margin=dict(l=0, r=0, t=10, b=0), geo_bgcolor=PAPER,
+                          coloraxis_colorbar=dict(thickness=10, tickformat=".0%", title=""))
+        show(fig)
+
+    t = R["tenure"].set_index("tenure")
+    finding("7. Renters vs. homeowners",
+            f"Renters were approved for household aid {t.rate['Renter']:.1%} of the time vs. {t.rate['Owner']:.1%} "
+            f"for owners (lower in {F['renter_lower_years']} of {F['tenure_years']} years), and approved renters "
+            f"received {money(t.per_household['Renter'])} on average vs. {money(t.per_household['Owner'])}.")
+
+    st.markdown("#### Largest losses with no declaration")
+    u = R["undeclared_top"].copy()
+    u["damage"] = u.damage.map(money)
+    u.columns = ["County", "State", "Year", "Storm damage"]
+    st.dataframe(u, hide_index=True, width="stretch")
+    st.markdown('<div class="note">Mostly hailstorms over large metro areas, where losses are covered by private '
+                'insurance. Caveats: NOAA damage values are estimates; aid excludes flood insurance, SBA loans and '
+                'mitigation grants; all patterns are descriptive, not causal.</div>', unsafe_allow_html=True)
 
 
 # ------------------------------------------------------------------ tab 2: SQL query console

@@ -282,6 +282,9 @@ def fema(states, counties):
         "pa_declared": flag(dis.paProgramDeclared),
         "hm_declared": flag(dis.hmProgramDeclared),
     })
+    # FEMA files the 9/11 attacks (and a few other explosions) as "Fire"; keep them out of the wildfire numbers
+    blast = (disaster.incident_type == "Fire") & disaster.title.str.contains("Explosion", case=False)
+    disaster.loc[blast, "incident_type"] = "Explosion"
     save(disaster, "disaster")
 
     dc = pd.DataFrame({"disaster_number": d.disasterNumber, "county_fips": fips(d.fipsStateCode, d.fipsCountyCode)})

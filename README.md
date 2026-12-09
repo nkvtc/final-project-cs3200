@@ -22,12 +22,15 @@ python scripts/clean_data.py        # 2. clean it into data/processed/ (~1 min)
 copy .env.example .env              # 3. then put your MySQL password in .env
 python scripts/load_database.py     # 4. build the disaster_aid database in MySQL (~10 min)
 streamlit run app/app.py            # 5. open the explorer at http://localhost:8501
+python scripts/insights.py          # optional: rewrite docs/findings/ (findings + poster charts)
 ```
 
 The explorer has four tabs. Sidebar filters (years, hazard type, state, declaration type) apply to all of them.
 - **Disasters**: highest and lowest payout, highest and lowest proportion (aid per $1 of linked storm damage,
   or aid per resident), a map with one point per disaster sized by payout, and a sortable, searchable list.
   Click a row to see that disaster's aid by county, linked NOAA storm reports, and what the aid paid for.
+- **Insights**: patterns and disparities between disaster scale and aid (hazard type, concentration,
+  aid vs. damage, days to declare, income/rural, geography, renters vs. owners).
 - **Query the database**: run any read-only SQL (presets come from `sql/analysis.sql`), download results as CSV.
 - **Research questions**: one chart per question.
 - **About the data**: how payout and proportions are calculated, caveats, table sizes.
@@ -67,6 +70,14 @@ You can download one group at a time: `python scripts/download_data.py fema` (or
 - **SAIPE files are fixed-width text**, and 1998–2003 use `.dat` instead of `.txt`.
 - FEMA files include declarations after 2024. Filter to 1998–2024 for the analysis.
 
+## Key findings
+Full write-up with charts in [docs/findings/findings.md](docs/findings/findings.md) (regenerate with `python scripts/insights.py`).
+- Hurricanes caused 37% of storm damage but received 76% of aid; floods 30% of damage for 6% of aid, tornadoes 11% for 0.4%.
+- 47% of recorded storm damage happened in counties with no disaster declaration that year.
+- The top 1% of major disasters (14) received 61% of all aid; 10× more damage brings only ~3.4× more aid.
+- Median time to declare a major disaster rose from 15 days (1998–2004) to 64 days (2020–24).
+- For the same damage, lower-income and rural counties are declared more often, but declared rural counties get less aid per $1 of damage.
+
 ## Repo layout
 ```
 scripts/
@@ -74,6 +85,7 @@ scripts/
   check_data.py      sanity-check the downloads
   clean_data.py      raw files -> one clean CSV per table (data/processed/)
   load_database.py   create the MySQL database and load everything
+  insights.py        patterns/disparities -> docs/findings/ (also used by the app)
   db.py              MySQL connection (reads .env)
 sql/
   schema.sql         14 tables (MySQL 8)
@@ -94,6 +106,7 @@ Household aid is matched to counties by name (95% matched).
 - [x] Download, clean and load all data into MySQL
 - [x] Link storms to disasters, inflation-adjusted views, summary table
 - [x] Front end: disaster explorer, map, SQL query page (app/app.py)
-- [ ] Final SQL queries per research question (in `sql/analysis.sql`)
+- [x] Final SQL queries per research question (in `sql/analysis.sql`)
+- [x] Patterns and disparities for the poster (`scripts/insights.py`, `docs/findings/`)
 - [ ] Check storm-disaster matching on known disasters
 - [ ] Final report
