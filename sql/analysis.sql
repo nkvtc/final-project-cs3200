@@ -104,3 +104,17 @@ FROM cy
 WHERE r = 1 AND storm_damage >= 0.8 * total AND total >= 1e7 AND disasters > 0
 GROUP BY hazard_group
 ORDER BY aid_per_dollar DESC;
+
+-- Q8. The most underfunded big disasters: least aid per $1 of linked damage (over $1B of damage)
+SELECT s.title, s.state_abbr, YEAR(s.incident_begin) AS yr,
+       ROUND(l.damage / 1e9, 2)                                          AS damage_billions,
+       ROUND((s.public_aid_2024 + s.household_aid_2024) / 1e9, 3)        AS aid_billions,
+       ROUND((s.public_aid_2024 + s.household_aid_2024) / l.damage, 3)   AS aid_per_dollar
+FROM v_disaster_summary s
+JOIN (SELECT l.disaster_number, SUM(v.damage_2024) AS damage
+      FROM EventDisasterLink l
+      JOIN v_storm_damage v ON v.event_id = l.event_id AND v.county_fips = l.county_fips
+      GROUP BY l.disaster_number) l ON l.disaster_number = s.disaster_number
+WHERE s.declaration_type = 'DR' AND l.damage >= 1e9 AND YEAR(s.incident_begin) >= 1999
+ORDER BY aid_per_dollar
+LIMIT 10;

@@ -485,8 +485,10 @@ with tab_ins:
     with right:
         finding("2. A handful of disasters receive most of the money",
                 f"The top 1% of major disasters got {F['top1_share']:.0%} of all aid and the top 10% got "
-                f"{F['top10_share']:.0%}. The median major disaster received {money(F['median_payout'])}; "
-                f"the average was {money(F['mean_payout'])}.")
+                f"{F['top10_share']:.0%}. In the 50 states, hurricane disasters got {F['hurricane_aid_share_50']:.0%} "
+                f"of all aid, while the storms linked to them caused {F['hurricane_damage_share_50']:.0%} of recorded "
+                f"damage. The median major disaster received {money(F['median_payout'])}; the average was "
+                f"{money(F['mean_payout'])}.")
         cc = R["concentration"]
         fig = go.Figure()
         fig.add_scatter(x=cc.pct_disasters, y=cc.pct_aid, mode="lines", line=dict(color=BLUE, width=2),
@@ -574,6 +576,19 @@ with tab_ins:
             f"Renters were approved for household aid {t.rate['Renter']:.1%} of the time vs. {t.rate['Owner']:.1%} "
             f"for owners (lower in {F['renter_lower_years']} of {F['tenure_years']} years), and approved renters "
             f"received {money(t.per_household['Renter'])} on average vs. {money(t.per_household['Owner'])}.")
+
+    st.markdown("#### The most underfunded big disasters")
+    bh = R["big_by_hazard"]
+    st.markdown(f'<div class="note">Least aid per $1 of linked storm damage among the {F["n_big_disasters"]} major '
+                'disasters since 1999 with over $1B of damage. Median aid per $1 by type: '
+                + ", ".join(f"{HZ[x.hazard_group]} {x.median * 100:.0f}¢ (n={x.n:.0f})" for x in bh.itertuples())
+                + '.</div>', unsafe_allow_html=True)
+    ub = R["underfunded_big"].copy()
+    ub["hazard_group"] = ub.hazard_group.map(HZ)
+    ub["damage"], ub["aid"] = ub.damage.map(money), ub.aid.map(money)
+    ub["aid_per_dollar"] = ub.aid_per_dollar.map(lambda v: f"{v * 100:.1f}¢")
+    ub.columns = ["Disaster", "State", "Year", "Type", "Storm damage", "Aid", "Aid per $1"]
+    st.dataframe(ub, hide_index=True, width="stretch")
 
     st.markdown("#### Largest losses with no declaration")
     u = R["undeclared_top"].copy()

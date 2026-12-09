@@ -131,6 +131,7 @@ Full write-up with charts in [docs/findings/findings.md](docs/findings/findings.
 - Only 41% of counties with over $100M of hail/wind-storm damage in a year got a declaration, vs. 100% for hurricanes and 99% for floods.
 - Once declared, tornado-hit counties got $0.11 of aid per $1 of damage vs. $0.21 for hurricane counties.
 - The top 1% of major disasters (14, all hurricanes) received 61% of all aid.
+- In the 50 states, hurricane disasters got 70% of aid while their storms caused 50% of recorded damage. Among disasters with over $1B of damage, tornado disasters got a median 4¢ of aid per $1 vs. 38¢ for hurricanes (e.g. Illinois tornadoes 2013: $1.4B damage, $4M aid).
 - Median time to declare a major disaster rose from 15 days (1998–2004) to 64 days (2020–24).
 - For the same damage, lower-income and rural counties are declared more often, but declared rural counties get less aid per $1 of damage.
 

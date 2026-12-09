@@ -75,7 +75,7 @@
       <li>Top row, side by side: the ER diagram (landscape page) and the U.S. disaster map (landscape page)</li>
       <li>ER diagram notes, under the diagram; map caption, under the map</li>
       <li>USE CASES header</li>
-      <li>Use cases 1–4 in a 2 × 2 grid. Each one is three pieces: question, SQL, result.</li>
+      <li>Use cases 1–5 in two rows (3 + 2). Each one is three pieces: question, SQL, result.</li>
     </ol></div>
     <div class="col"><h2>RIGHT PANEL</h2><ol>
       <li>APPLICATION header</li><li>Katrina map</li><li>What the app does</li>
@@ -330,6 +330,36 @@ GROUP BY hazard_group;</pre></div>
   <div class="tag">MIDDLE PANEL · USE CASE 4</div>
 </section>
 
+<!-- use case 5 -->
+<section class="page">
+  <div class="cut"><h3>5. Which big disasters got the least aid per dollar of damage?</h3></div>
+  <div class="cut"><pre>SELECT s.title, s.state_abbr, l.damage,
+       (s.public_aid_2024 + s.household_aid_2024)
+         / l.damage AS aid_per_dollar
+FROM v_disaster_summary s
+JOIN (SELECT l.disaster_number,
+             SUM(v.damage_2024) AS damage
+      FROM EventDisasterLink l
+      JOIN v_storm_damage v USING (event_id, county_fips)
+      GROUP BY l.disaster_number) l USING (disaster_number)
+WHERE s.declaration_type = 'DR' AND l.damage &gt;= 1e9
+  AND YEAR(s.incident_begin) &gt;= 1999
+ORDER BY aid_per_dollar LIMIT 5;</pre></div>
+  <div class="cut">
+    <p>Over $1B of damage, least aid first:</p>
+    <table>
+      <tr><th>Disaster</th><th class="n">Damage</th><th class="n">Aid</th></tr>
+      <tr><td>Illinois tornadoes, 2013</td><td class="n">$1.4B</td><td class="n">$4M</td></tr>
+      <tr><td>Colorado wildfires, 2012</td><td class="n">$1.1B</td><td class="n">$6M</td></tr>
+      <tr><td>Oklahoma storms, 2008</td><td class="n">$1.1B</td><td class="n">$14M</td></tr>
+      <tr><td>Tennessee tornadoes, 2011</td><td class="n">$2.8B</td><td class="n">$41M</td></tr>
+      <tr><td>Oklahoma tornadoes, 2013</td><td class="n">$2.7B</td><td class="n">$95M</td></tr>
+    </table>
+    <p style="margin-top:0.14in">Median per $1: <b>hurricanes 38¢, tornadoes 4¢</b>.</p>
+  </div>
+  <div class="tag">MIDDLE PANEL · USE CASE 5</div>
+</section>
+
 <!-- ============ RIGHT PANEL ============ -->
 <section class="page">
   <div class="cut figure" style="height:6.6in"><img src="img/map_katrina.png" alt="Hurricane Katrina aid by parish"></div>
@@ -375,8 +405,9 @@ GROUP BY hazard_group;</pre></div>
 </section>
 
 <section class="page">
-  <div class="cut stat"><div class="v">14 of 14</div>
-    <div class="l">best-funded disasters were <b>hurricanes</b>. Together they got 61% of all aid.</div></div>
+  <div class="cut stat"><div class="v">70% of aid</div>
+    <div class="l">went to <b>hurricane disasters</b>, but their storms caused only <b>50% of the damage</b> (50 states).
+      All 14 best-funded disasters were hurricanes.</div></div>
   <div class="cut stat"><div class="v">4× slower</div>
     <div class="l">The median wait for a declaration rose from <b>15 days</b> (1998–2004) to <b>64 days</b> (2020–24).</div></div>
   <div class="cut stat"><div class="v">30% less</div>

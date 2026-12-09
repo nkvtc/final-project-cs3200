@@ -90,6 +90,23 @@ def compute(q):
     top1 = paid.head(int(len(paid) * 0.01))
     facts["top1_n"], facts["top1_hurricanes"] = len(top1), int((top1.hazard_group == "Tropical").sum())
     facts["median_payout"], facts["mean_payout"] = paid.aid.median(), paid.aid.mean()
+    # Hurricanes' share of aid vs. their share of damage (50 states: territories have little NOAA county data)
+    TERR = ["PR", "VI", "GU", "AS", "MP"]
+    st50 = paid[~paid.state_abbr.isin(TERR)]
+    dmg50 = chy[~chy.county_fips.str[:2].isin(["72", "78", "66", "60", "69"])].storm_damage.sum()
+    hur = st50[st50.hazard_group == "Tropical"]
+    facts["hurricane_aid_share_50"] = hur.aid.sum() / st50.aid.sum()
+    facts["hurricane_damage_share_50"] = hur.damage.sum() / dmg50
+
+    # The most underfunded big disasters: least aid per $1 among major disasters with over $1B of linked damage
+    # (from 1999: FEMA's aid files are incomplete for 1998)
+    big = dr[(dr.damage >= 1e9) & (dr.yr >= 1999)].copy()
+    big["aid_per_dollar"] = big.aid / big.damage
+    out["underfunded_big"] = big.nsmallest(8, "aid_per_dollar")[["title", "state_abbr", "yr", "hazard_group",
+                                                                  "damage", "aid", "aid_per_dollar"]]
+    out["big_by_hazard"] = (big.groupby("hazard_group").agg(n=("aid", "size"), median=("aid_per_dollar", "median"))
+                            .reindex(HAZARDS).dropna().reset_index())
+    facts["n_big_disasters"] = len(big)
     out["top_disasters"] = paid.head(10)[["disaster_number", "title", "state_abbr", "yr", "aid"]]
 
     # 3. Aid grows slower than damage (log-log fit across major disasters with >= $1M linked damage)
@@ -329,7 +346,18 @@ Program, neither of which is in our aid data. The gap shows what FEMA's declarat
 - The **top 1% of major disasters ({f['top1_n']} of {f['n_major_paid']:,}) received {f['top1_share']:.0%} of all aid**,
   and {"all" if f['top1_hurricanes'] == f['top1_n'] else f['top1_hurricanes']} of those {f['top1_n']} were hurricanes;
   the top 10% received {f['top10_share']:.0%}.
+- In the 50 states, **hurricane disasters received {f['hurricane_aid_share_50']:.0%} of all aid, but the storms linked to them
+  caused {f['hurricane_damage_share_50']:.0%} of recorded storm damage.** (Puerto Rico and other territories are left out
+  because NOAA has almost no county damage records there, e.g. for Hurricane Maria.)
 - The median major disaster got **{money(f['median_payout'])}**, the average **{money(f['mean_payout'])}**.
+
+### The most underfunded big disasters
+Least aid per $1 of linked storm damage, among the {f['n_big_disasters']} major disasters (1999–2024) with over $1B of damage.
+Median aid per $1 by type: {", ".join(f"{HAZARD_LABEL[x.hazard_group]} {x.median * 100:.0f}¢ (n={x.n:.0f})" for x in r["big_by_hazard"].itertuples())}.
+
+| Disaster | State | Year | Damage | Aid | Aid per $1 |
+|---|---|---|---|---|---|
+{rows(r["underfunded_big"], lambda x: [x.title, x.state_abbr, str(x.yr), money(x.damage), money(x.aid), f"{x.aid_per_dollar * 100:.1f}¢"])}
 
 | Largest payouts | State | Year | Aid |
 |---|---|---|---|

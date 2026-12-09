@@ -38,7 +38,25 @@ Program, neither of which is in our aid data. The gap shows what FEMA's declarat
 - The **top 1% of major disasters (14 of 1,485) received 61% of all aid**,
   and all of those 14 were hurricanes;
   the top 10% received 88%.
+- In the 50 states, **hurricane disasters received 70% of all aid, but the storms linked to them
+  caused 50% of recorded storm damage.** (Puerto Rico and other territories are left out
+  because NOAA has almost no county damage records there, e.g. for Hurricane Maria.)
 - The median major disaster got **$14.9M**, the average **$187.7M**.
+
+### The most underfunded big disasters
+Least aid per $1 of linked storm damage, among the 51 major disasters (1999–2024) with over $1B of damage.
+Median aid per $1 by type: Hurricanes 38¢ (n=27), Floods 9¢ (n=3), Severe storms 12¢ (n=12), Tornadoes 4¢ (n=4), Wildfires 11¢ (n=4), Winter storms 13¢ (n=1).
+
+| Disaster | State | Year | Damage | Aid | Aid per $1 |
+|---|---|---|---|---|---|
+| Severe Storms, Straight-Line Winds, And Tornadoes | IL | 2013 | $1.4B | $3.8M | 0.3¢ |
+| High Park And Waldo Canyon Wildfires | CO | 2012 | $1.1B | $5.5M | 0.5¢ |
+| Severe Storms And Flooding | OK | 2008 | $1.1B | $13.7M | 1.3¢ |
+| Severe Storms, Straight-Line Winds, Tornadoes, And Flooding | TN | 2011 | $2.8B | $41.4M | 1.5¢ |
+| Severe Storms, Tornadoes, And Flooding | OK | 2013 | $2.7B | $94.5M | 3.5¢ |
+| Ok, Tornadoes 5/3/99 | OK | 1999 | $2.1B | $75.0M | 3.6¢ |
+| Severe Storms, Tornadoes, Straight-Line Winds, And Flooding | TN | 2020 | $1.9B | $106.6M | 5.5¢ |
+| Severe Storms, Tornadoes, Straight-Line Winds, And Flooding | TX | 2015 | $1.5B | $80.4M | 5.5¢ |
 
 | Largest payouts | State | Year | Aid |
 |---|---|---|---|
