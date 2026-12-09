@@ -25,7 +25,16 @@ streamlit run app/app.py            # 5. open the explorer at http://localhost:8
 python scripts/insights.py          # optional: rewrite docs/findings/ (findings and charts)
 ```
 
-The explorer has four tabs. Sidebar filters (years, hazard type, state, declaration type) apply to all of them.
+No MySQL installed? Run one in Docker instead, then put the same password in `.env`:
+
+```bash
+docker run -d --name disaster-mysql -e MYSQL_ROOT_PASSWORD=choose_a_password -p 3306:3306 -v disaster_mysql:/var/lib/mysql mysql:8.4
+```
+
+The volume keeps the loaded data, so the 10-minute load only has to run once. If the app says it can't reach MySQL,
+the server is stopped: start it again (`docker start disaster-mysql`, after opening Docker Desktop).
+
+The explorer has five tabs. Sidebar filters (years, hazard type, state, declaration type) apply to all of them.
 - **Disasters**: highest and lowest payout, highest and lowest proportion (aid per $1 of linked storm damage,
   or aid per resident), a map with one point per disaster sized by payout, and a sortable, searchable list.
   Click a row to see that disaster's aid by county, linked NOAA storm reports, and what the aid paid for.
@@ -70,6 +79,52 @@ You can download one group at a time: `python scripts/download_data.py fema` (or
 - **SAIPE files are fixed-width text**, and 1998–2003 use `.dat` instead of `.txt`.
 - FEMA files include declarations after 2024. Filter to 1998–2024 for the analysis.
 
+## Database design
+
+![Conceptual ER diagram (Chen notation)](docs/progress/er_diagram.png)
+
+`sql/schema.sql` creates 14 tables (4.6M rows once loaded). **County is the hub**: NOAA, FEMA and Census data
+all join on the 5-digit county FIPS code.
+
+| Group | Tables | What they hold |
+|---|---|---|
+| Places | `State`, `County`, `CountyYear` | 56 states and territories, 3,247 counties, and each county's population, income and poverty rate per year |
+| Lookups | `IncidentType`, `EventType`, `DamageCategory`, `Cpi` | FEMA incident types and their hazard group, NOAA's 56 event types mapped to FEMA incident types, Public Assistance work categories, the monthly inflation index |
+| Storms (NOAA) | `StormEvent`, `StormEventCounty` | 1.56M storm reports and the counties each one affected |
+| Disasters and aid (FEMA) | `Disaster`, `DisasterCounty`, `AidProject`, `HouseholdAid` | 3,508 declarations, the counties in each, 841K Public Assistance projects, and household aid by ZIP code and owner/renter |
+| Bridge | `EventDisasterLink` | 137K storm-to-disaster matches |
+
+- **Many-to-many relationships get their own table**: `StormEventCounty` (affects), `DisasterCounty` (covers) and
+  `EventDisasterLink` (part of).
+- **`EventDisasterLink` is derived, not downloaded.** `sql/link_storms.sql` links a storm to a disaster when the storm
+  hit a county named in the declaration, started inside the declared incident period, and both are weather events.
+  It has one row per storm, disaster and county, so it points at the two county tables rather than at `StormEvent` and
+  `Disaster` directly.
+- **`StormEvent` and `Disaster` also point straight at `State`.** The diagram leaves these two links out, but they are
+  needed: about 5% of storms and 5% of disasters have no county rows (for example weather zones that could not be
+  mapped to a county, and statewide declarations), so the state is their only location.
+- **On top of the tables**: five views in `sql/views.sql` convert every dollar amount to 2024 dollars
+  (`v_cpi_factor`, `v_storm_damage`, `v_public_aid`, `v_household_aid`, `v_disaster_summary`), and `sql/summary.sql`
+  builds a 15th table, `CountyHazardYear` (totals per county, year and hazard), so the app's maps load instantly.
+
+## How the numbers are defined
+- **Aid (payout)** = FEMA Public Assistance (federal share of every funded project) + Housing Assistance approved for
+  owners and renters, converted to 2024 dollars with the CPI-U for the declaration month.
+- **Damage** = NOAA property and crop damage in 2024 dollars. A storm recorded by weather zone has its damage split
+  evenly across the counties in the zone.
+- **Linked storm damage** (per disaster) = damage from storm reports in a declared county that started inside the
+  disaster's incident period. Weather disasters only.
+- **Declared** = a county counts as declared in a year if it was in *any* FEMA weather declaration that year. We do
+  not require the disaster type to match the storm type, because the two agencies label the same event differently
+  (Harvey's flooding is a "Flood" in NOAA but a "Hurricane" declaration in FEMA). Matching by type made 47% of damage
+  look undeclared; the real figure is 15%.
+- **Main hazard** of a county-year = the hazard that caused at least 80% of its damage.
+- **Aid per $1 of damage** in the app counts only disasters with at least $1M of linked damage by default (adjustable
+  in the sidebar); otherwise disasters with almost no recorded damage give absurd ratios.
+- FEMA files the 9/11 attacks and a few other explosions as "Fire". `clean_data.py` relabels them "Explosion" so that
+  the $8.3B of 9/11 aid to New York is not counted as wildfire aid.
+- Aid does not include flood insurance (NFIP), private insurance, SBA loans or Hazard Mitigation grants.
+
 ## Key findings
 Full write-up with charts in [docs/findings/findings.md](docs/findings/findings.md) (regenerate with `python scripts/insights.py`).
 - $76B (15%) of recorded storm damage hit counties that got no disaster declaration that year.
@@ -103,8 +158,16 @@ sql/
   link_storms.sql    match storms to disaster declarations (same county + dates)
   views.sql          inflation-adjusted views (v_storm_damage, v_public_aid, v_household_aid, v_disaster_summary)
   summary.sql        CountyHazardYear reporting table used by the app's maps
-app/app.py           Streamlit front end (disaster explorer + SQL query page)
-docs/                proposal and progress report
+  analysis.sql       final queries Q1-Q7 (also the preset queries in the app)
+app/app.py           Streamlit front end (disasters, insights, SQL query page, research questions, about)
+.streamlit/          app theme
+docs/
+  proposal/          project proposal (HTML, Word, PDF)
+  progress/          checkpoint 2 progress report and ER diagram
+  findings/          findings write-up and charts (written by scripts/insights.py)
+  poster/            print-and-cut poster pages, the poster's ER diagram and maps
+.env.example         MySQL login template (copy to .env)
+requirements.txt     Python packages
 data/raw/            downloaded files (git-ignored)
 data/processed/      cleaned CSVs (git-ignored)
 ```
@@ -121,4 +184,5 @@ Household aid is matched to counties by name (95% matched).
 - [x] Patterns and disparities for the poster (`scripts/insights.py`, `docs/findings/`)
 - [ ] Check storm-disaster matching on known disasters
 - [x] Poster (docs/poster/)
+- [ ] Fill in team names and group number (top of this README, title pages in `docs/poster/print_pages.html`)
 - [ ] Final report
