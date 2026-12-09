@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Poster print pages: Where Does Disaster Aid Go?</title>
+<style>
+  @page { size: 8.5in 11in; margin: 0; }
+  @page land { size: 11in 8.5in; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 21pt; line-height: 1.3; }
+
+  .page { width: 8.5in; height: 11in; padding: 0.35in; position: relative; overflow: hidden;
+          page-break-after: always; break-after: page; display: flex; flex-direction: column; gap: 0.25in; }
+  .page.land { page: land; width: 11in; height: 8.5in; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  /* where the piece goes; printed outside the cut lines */
+  .tag { position: absolute; bottom: 0.12in; right: 0.4in; font-size: 9pt; color: #999; letter-spacing: 0.05em; }
+
+  /* one cut-out piece: cut along the dashed line */
+  .cut { border: 1.5px dashed #b5b5b5; padding: 0.22in 0.28in; }
+  .grow { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+  .header { font-size: 60pt; font-weight: 800; letter-spacing: 0.01em; line-height: 1; text-transform: uppercase; }
+  .title { font-size: 98pt; font-weight: 800; line-height: 1.02; text-align: center; }
+  .subtitle { font-size: 40pt; text-align: center; line-height: 1.2; }
+  .names { font-size: 34pt; text-align: center; }
+  h3 { font-size: 34pt; margin: 0 0 0.12in; line-height: 1.15; }
+  p { margin: 0 0 0.14in; }
+  p:last-child { margin-bottom: 0; }
+  ul, ol { margin: 0; padding-left: 0.42in; }
+  li { margin-bottom: 0.08in; }
+  b { font-weight: 800; }
+  .lead { font-size: 25pt; }
+
+  pre { font-family: Consolas, "Courier New", monospace; font-size: 15.5pt; line-height: 1.3; margin: 0;
+        white-space: pre-wrap; }
+  table { border-collapse: collapse; width: 100%; font-size: 21pt; }
+  th { text-align: left; border-bottom: 3px solid #000; padding: 0.04in 0.1in 0.06in 0; }
+  td { border-bottom: 1px solid #000; padding: 0.035in 0.1in 0.035in 0; }
+  td.n, th.n { text-align: right; padding-right: 0; padding-left: 0.25in; }
+
+  .stat .v { font-size: 88pt; font-weight: 800; line-height: 1; }
+  .stat .l { font-size: 25pt; line-height: 1.25; margin-top: 0.08in; }
+  .figure { padding: 0.15in; overflow: hidden; min-height: 0; }
+  .figure img, .figure svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .caption { font-size: 21pt; }
+
+  .guide h1 { font-size: 30pt; margin: 0 0 0.1in; }
+  .guide { font-size: 13pt; line-height: 1.35; }
+  .guide .cols { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 0.15in; }
+  .guide .col { border: 2px solid #000; padding: 0.12in; }
+  .guide .col h2 { font-size: 15pt; margin: 0 0 0.08in; }
+  .guide ol { padding-left: 0.25in; }
+  .guide li { margin-bottom: 0.03in; }
+</style>
+</head>
+<body>
+
+<!-- ============ 0. how to use ============ -->
+<section class="page guide">
+  <h1>How to put the poster together</h1>
+  <p>Print every page at <b>100% / actual size</b> on letter paper (no "fit to page"). Cut each piece along its dashed
+    line and glue it to the tri-fold board in the order below, top to bottom. The small gray label in the corner of each
+    page says which panel its pieces go on. The two side panels are about one sheet wide; the middle panel is about three.</p>
+  <div class="cols">
+    <div class="col"><h2>LEFT PANEL</h2><ol>
+      <li>ABSTRACT header</li><li>Abstract</li>
+      <li>INTRODUCTION header</li><li>The problem</li><li>Our questions</li>
+      <li>DATA &amp; METHODS header</li><li>Sources table</li><li>Pipeline</li><li>Cleaning steps</li><li>The final database</li>
+    </ol></div>
+    <div class="col"><h2>MIDDLE PANEL</h2><ol>
+      <li>Title across the top (title, subtitle, group and names)</li>
+      <li>DATABASE DESIGN header</li>
+      <li>Top row, side by side: the ER diagram (landscape page) and the U.S. disaster map (landscape page)</li>
+      <li>ER diagram notes, under the diagram; map caption, under the map</li>
+      <li>USE CASES header</li>
+      <li>Use cases 1–4 in a 2 × 2 grid. Each one is three pieces: question, SQL, result.</li>
+    </ol></div>
+    <div class="col"><h2>RIGHT PANEL</h2><ol>
+      <li>APPLICATION header</li><li>Katrina map</li><li>What the app does</li>
+      <li>CONCLUSIONS header</li><li>Six big numbers</li><li>Limits and next steps</li>
+      <li>REFERENCES header</li><li>References</li>
+    </ol></div>
+  </div>
+  <p style="margin-top:0.2in">To edit any text, change <code>docs/poster/print_pages.html</code> and run
+    <code>python scripts/build_poster.py</code>.</p>
+</section>
+
+<!-- ============ title (middle, top) ============ -->
+<section class="page land">
+  <div class="cut grow"><div class="title">Where Does<br>Disaster Aid Go?</div></div>
+  <div class="cut"><div class="subtitle">Linking storm damage to FEMA aid in every U.S. county, 1998–2024</div></div>
+  <div class="tag">MIDDLE PANEL · TITLE</div>
+</section>
+<section class="page land">
+  <div class="cut grow"><div class="names"><b>Group ___</b></div></div>
+  <div class="cut grow"><div class="names">[Team member names, alphabetical order]</div></div>
+  <div class="tag">MIDDLE PANEL · TITLE</div>
+</section>
+
+<!-- ============ section headers ============ -->
+<section class="page">
+  <div class="cut grow"><div class="header">Abstract</div></div>
+  <div class="cut grow"><div class="header">Introduction</div></div>
+  <div class="cut grow"><div class="header">Data &amp;<br>Methods</div></div>
+  <div class="tag">LEFT PANEL · HEADERS</div>
+</section>
+<section class="page">
+  <div class="cut grow"><div class="header">Database<br>Design</div></div>
+  <div class="cut grow"><div class="header">Use Cases</div></div>
+  <div class="tag">MIDDLE PANEL · HEADERS</div>
+</section>
+<section class="page">
+  <div class="cut grow"><div class="header">Application</div></div>
+  <div class="cut grow"><div class="header">Conclusions</div></div>
+  <div class="cut grow"><div class="header">References</div></div>
+  <div class="tag">RIGHT PANEL · HEADERS</div>
+</section>
+
+<!-- ============ LEFT PANEL ============ -->
+<section class="page">
+  <div class="cut">
+    <p class="lead">We built a MySQL database that links <b>1.56 million NOAA storm reports</b> to <b>3,508 FEMA disaster
+      declarations</b>, <b>1.1 million aid records</b> and Census data for every U.S. county, 1998–2024.</p>
+    <p>A Python pipeline downloads, cleans and loads five public datasets. SQL matches each storm to the disaster
+      it belongs to, and a web app lets anyone map, compare and query disasters.</p>
+    <p>We found that <b>$76 billion of storm damage hit counties that got no disaster declaration</b>. Big hail and wind
+      storms are declared less than half the time, and <b>tornado-hit counties get half as much aid per dollar of
+      damage</b> as hurricane counties.</p>
+  </div>
+  <div class="tag">LEFT PANEL · ABSTRACT</div>
+</section>
+
+<section class="page">
+  <div class="cut">
+    <h3>The problem</h3>
+    <p>When a storm hits, federal aid only flows after FEMA <b>declares a disaster</b>. NOAA records the damage and FEMA
+      records the aid, in separate systems that don't share IDs, so no one can easily check whether aid matches damage.</p>
+  </div>
+  <div class="cut">
+    <h3>Why it matters</h3>
+    <p>Billion-dollar disasters are becoming more common. Communities, journalists and policymakers ask whether some
+      places and some kinds of disasters are left out.</p>
+  </div>
+  <div class="cut">
+    <h3>Our questions</h3>
+    <ol>
+      <li>Which storms never get a disaster declaration?</li>
+      <li>How much aid is given per dollar of damage, by type of storm and by place?</li>
+      <li>How long does a declaration take, and is it changing?</li>
+      <li>Do poorer or rural counties get less for the same damage?</li>
+    </ol>
+  </div>
+  <div class="tag">LEFT PANEL · INTRODUCTION</div>
+</section>
+
+<section class="page">
+  <div class="cut">
+    <h3>Five public datasets</h3>
+    <table>
+      <tr><th>Source</th><th>What it gives us</th><th class="n">Rows</th></tr>
+      <tr><td>NOAA Storm Events</td><td>Every storm and its damage</td><td class="n">1.56M</td></tr>
+      <tr><td>FEMA declarations</td><td>Disasters and counties</td><td class="n">49K</td></tr>
+      <tr><td>FEMA Public Assistance</td><td>Aid to local governments</td><td class="n">841K</td></tr>
+      <tr><td>FEMA Housing Assistance</td><td>Aid to owners and renters</td><td class="n">298K</td></tr>
+      <tr><td>Census SAIPE + population</td><td>Income, poverty, people</td><td class="n">85K</td></tr>
+    </table>
+  </div>
+  <div class="cut">
+    <h3>Pipeline</h3>
+    <ol>
+      <li><b>Download</b> with a Python script from public APIs</li>
+      <li><b>Clean</b> with pandas: one tidy file per table</li>
+      <li><b>Load</b> into MySQL 8: 14 tables with keys</li>
+      <li><b>Link</b> storms to disasters in SQL</li>
+      <li><b>Use</b>: views, analysis and a Streamlit web app</li>
+    </ol>
+  </div>
+  <div class="tag">LEFT PANEL · DATA &amp; METHODS</div>
+</section>
+
+<section class="page">
+  <div class="cut">
+    <h3>Cleaning</h3>
+    <ul>
+      <li>Turned damage text like "1.5M" into dollars; <b>missing damage stays NULL</b>, not 0 (a third of reports).</li>
+      <li>40% of storms are recorded by <b>weather zone</b>, not county. We mapped zones to counties and split the damage.</li>
+      <li>Gave every place a 5-digit <b>county code (FIPS)</b>.</li>
+      <li>Grouped NOAA's 56 storm types into FEMA's disaster types.</li>
+      <li>Linked a storm to a disaster when it hit a <b>declared county during the disaster</b>: 137K links.</li>
+      <li>Converted all dollars to <b>2024 dollars</b>.</li>
+    </ul>
+  </div>
+  <div class="cut">
+    <h3>The final database</h3>
+    <p class="lead"><b>4.6 million rows</b> in <b>14 tables</b>, covering <b>3,247 counties</b> over <b>27 years</b>.</p>
+  </div>
+  <div class="tag">LEFT PANEL · DATA &amp; METHODS</div>
+</section>
+
+<!-- ============ MIDDLE PANEL ============ -->
+<section class="page land">
+  <div class="cut grow figure">%%ER_SVG%%</div>
+  <div class="tag">MIDDLE PANEL · DATABASE DESIGN (ER DIAGRAM)</div>
+</section>
+
+<section class="page land">
+  <div class="cut grow figure"><img src="img/map_us.png" alt="Map of FEMA aid to every major disaster"></div>
+  <div class="tag">MIDDLE PANEL · MAP (NEXT TO THE ER DIAGRAM)</div>
+</section>
+
+<section class="page">
+  <div class="cut caption">
+    <ul>
+      <li><b>County</b> is the hub: NOAA, FEMA and Census data all join on the county code.</li>
+      <li>A storm can belong to many disasters, and a disaster has many storms, so that many-to-many link gets its own
+        table.</li>
+      <li>Lookup tables translate NOAA storm types into FEMA disaster types.</li>
+    </ul>
+  </div>
+  <div class="cut caption">
+    <p><b>Every major disaster since 1998</b>, one circle each, sized by how much aid it got. Hurricanes on the Gulf
+      and East coasts dominate; the many small orange circles across the Midwest are storms and tornadoes.</p>
+  </div>
+  <div class="tag">MIDDLE PANEL · UNDER THE ER DIAGRAM / UNDER THE MAP</div>
+</section>
+
+<!-- use case 1 -->
+<section class="page">
+  <div class="cut"><h3>1. Which big storms get no disaster declaration?</h3></div>
+  <div class="cut"><pre>WITH cy AS (     -- each hazard in each county-year
+  SELECT hazard_group, storm_damage,
+    SUM(storm_damage) OVER w AS total,
+    SUM(disasters)    OVER w AS disasters,
+    RANK() OVER (PARTITION BY county_fips, year
+                 ORDER BY storm_damage DESC) AS r
+  FROM CountyHazardYear
+  WINDOW w AS (PARTITION BY county_fips, year))
+SELECT hazard_group, COUNT(*) AS counties,
+       AVG(disasters &gt; 0) AS declared
+FROM cy
+WHERE r = 1 AND storm_damage &gt;= 0.8 * total
+  AND total &gt;= 100e6        -- over $100M of damage
+GROUP BY hazard_group;</pre></div>
+  <div class="cut">
+    <p>Counties with over $100M of damage in a year:</p>
+    <table>
+      <tr><th>Mostly caused by</th><th class="n">Counties</th><th class="n">Declared</th></tr>
+      <tr><td>Hurricanes</td><td class="n">153</td><td class="n">100%</td></tr>
+      <tr><td>Floods</td><td class="n">162</td><td class="n">99%</td></tr>
+      <tr><td>Tornadoes</td><td class="n">95</td><td class="n">85%</td></tr>
+      <tr><td>Wildfires</td><td class="n">33</td><td class="n">61%</td></tr>
+      <tr><td><b>Hail and wind storms</b></td><td class="n"><b>100</b></td><td class="n"><b>41%</b></td></tr>
+    </table>
+  </div>
+  <div class="tag">MIDDLE PANEL · USE CASE 1</div>
+</section>
+
+<!-- use case 2 -->
+<section class="page">
+  <div class="cut"><h3>2. Which storms belong to which disaster?</h3></div>
+  <div class="cut"><pre>INSERT INTO EventDisasterLink
+SELECT sec.event_id, d.disaster_number, sec.county_fips
+FROM StormEventCounty sec
+JOIN StormEvent se     USING (event_id)
+JOIN DisasterCounty dc USING (county_fips)
+JOIN Disaster d        USING (disaster_number)
+WHERE se.begin_date BETWEEN d.incident_begin
+                        AND d.incident_end;</pre></div>
+  <div class="cut">
+    <p>With storms linked, we can compare disasters with similar damage:</p>
+    <table>
+      <tr><th>Disaster</th><th class="n">Damage</th><th class="n">Aid</th></tr>
+      <tr><td>Hurricane Katrina, LA 2005</td><td class="n">$9.8B</td><td class="n">$29.9B</td></tr>
+      <tr><td>Louisiana floods, 2016</td><td class="n">$11.7B</td><td class="n">$2.0B</td></tr>
+      <tr><td>Maui wildfires, HI 2023</td><td class="n">$5.7B</td><td class="n">$0.9B</td></tr>
+      <tr><td>Alabama tornadoes, 2011</td><td class="n">$6.1B</td><td class="n">$0.4B</td></tr>
+    </table>
+  </div>
+  <div class="tag">MIDDLE PANEL · USE CASE 2</div>
+</section>
+
+<!-- use case 3 -->
+<section class="page">
+  <div class="cut"><h3>3. Are disaster declarations getting slower?</h3></div>
+  <div class="cut"><pre>SELECT YEAR(incident_begin) AS year,
+       days_to_declare
+FROM v_disaster_summary
+WHERE declaration_type = 'DR'   -- major disasters
+  AND days_to_declare &gt;= 0;
+-- then: median per 5-year period in Python</pre></div>
+  <div class="cut">
+    <p>Median days from the start of a disaster to its declaration:</p>
+    <table>
+      <tr><th>Years</th><th class="n">Days</th></tr>
+      <tr><td>1998–2004</td><td class="n">15</td></tr>
+      <tr><td>2005–09</td><td class="n">28</td></tr>
+      <tr><td>2010–14</td><td class="n">40</td></tr>
+      <tr><td>2015–19</td><td class="n">48</td></tr>
+      <tr><td><b>2020–24</b></td><td class="n"><b>64</b></td></tr>
+    </table>
+    <p style="margin-top:0.14in">Hurricanes: 8 days. Floods: 57 days.</p>
+  </div>
+  <div class="tag">MIDDLE PANEL · USE CASE 3</div>
+</section>
+
+<!-- use case 4 -->
+<section class="page">
+  <div class="cut"><h3>4. Once declared, who gets the most aid per dollar of damage?</h3></div>
+  <div class="cut"><pre>WITH cy AS (...)       -- same as use case 1, plus
+                       -- SUM(public_aid + household_aid) OVER w AS aid
+SELECT hazard_group, SUM(aid) / SUM(total) AS aid_per_dollar
+FROM cy
+WHERE r = 1 AND storm_damage &gt;= 0.8 * total
+  AND total &gt;= 10e6 AND disasters &gt; 0
+GROUP BY hazard_group;</pre></div>
+  <div class="cut">
+    <p>Aid per $1 of damage in declared counties:</p>
+    <table>
+      <tr><th>Mostly caused by</th><th class="n">Aid per $1</th></tr>
+      <tr><td>Winter storms</td><td class="n">23¢</td></tr>
+      <tr><td>Hurricanes</td><td class="n">21¢</td></tr>
+      <tr><td>Hail and wind storms</td><td class="n">21¢</td></tr>
+      <tr><td>Floods</td><td class="n">18¢</td></tr>
+      <tr><td><b>Tornadoes</b></td><td class="n"><b>11¢</b></td></tr>
+      <tr><td><b>Wildfires</b></td><td class="n"><b>5¢</b></td></tr>
+    </table>
+  </div>
+  <div class="tag">MIDDLE PANEL · USE CASE 4</div>
+</section>
+
+<!-- ============ RIGHT PANEL ============ -->
+<section class="page">
+  <div class="cut figure" style="height:6.6in"><img src="img/map_katrina.png" alt="Hurricane Katrina aid by parish"></div>
+  <div class="cut caption">
+    <p><b>Click any disaster in the app</b> to see its aid by county and the storm reports linked to it.
+      Katrina: <b>$29.9B</b> in aid across 64 parishes, 82 linked NOAA reports. The reports sit inland because NOAA
+      filed the coastal surge under marine zones, not counties.</p>
+  </div>
+  <div class="tag">RIGHT PANEL · APPLICATION</div>
+</section>
+
+<section class="page">
+  <div class="cut">
+    <h3>What the app does</h3>
+    <ul>
+      <li><b>Filter</b> disasters by year, storm type, state and declaration type.</li>
+      <li><b>Rank</b> them by total aid or aid per dollar of damage, highest or lowest.</li>
+      <li><b>Map</b> every disaster, and drill into one.</li>
+      <li><b>Query</b>: run your own read-only SQL and download the results.</li>
+    </ul>
+    <p style="margin-top:0.14in">Built with Python, Streamlit and Plotly on top of MySQL.</p>
+  </div>
+  <div class="cut">
+    <h3>Limits</h3>
+    <p>NOAA damage is an estimate. Our aid excludes private insurance, flood insurance and SBA loans, which pay much of
+      the hail, tornado and flood losses. These are patterns, not proof of cause.</p>
+  </div>
+  <div class="cut">
+    <h3>Next steps</h3>
+    <p>Add flood-insurance claims, predict which storms get declared, and put the app online.</p>
+  </div>
+  <div class="tag">RIGHT PANEL · APPLICATION (TOP) / CONCLUSIONS (BOTTOM, AFTER THE NUMBERS)</div>
+</section>
+
+<section class="page">
+  <div class="cut stat"><div class="v">$76B</div>
+    <div class="l">of storm damage (15%) hit counties that got <b>no federal disaster declaration</b> that year.</div></div>
+  <div class="cut stat"><div class="v">41%</div>
+    <div class="l">of counties with over $100M of <b>hail and wind damage</b> got a declaration. For hurricanes: 100%.</div></div>
+  <div class="cut stat"><div class="v">11¢</div>
+    <div class="l">of aid per $1 of damage for <b>tornado-hit counties</b>, about half what hurricane counties get (21¢).</div></div>
+  <div class="tag">RIGHT PANEL · CONCLUSIONS</div>
+</section>
+
+<section class="page">
+  <div class="cut stat"><div class="v">14 of 14</div>
+    <div class="l">best-funded disasters were <b>hurricanes</b>. Together they got 61% of all aid.</div></div>
+  <div class="cut stat"><div class="v">4× slower</div>
+    <div class="l">The median wait for a declaration rose from <b>15 days</b> (1998–2004) to <b>64 days</b> (2020–24).</div></div>
+  <div class="cut stat"><div class="v">30% less</div>
+    <div class="l">aid per dollar of damage for <b>rural counties</b> than for cities and suburbs (18¢ vs. 26¢).</div></div>
+  <div class="tag">RIGHT PANEL · CONCLUSIONS</div>
+</section>
+
+
+
+<section class="page">
+  <div class="cut" style="font-size:17pt">
+    <ol>
+      <li>NOAA National Centers for Environmental Information. <i>Storm Events Database</i>, 1998–2024.
+        ncei.noaa.gov/stormevents</li>
+      <li>FEMA. <i>OpenFEMA: Disaster Declarations Summaries v2; Public Assistance Funded Projects Details v2;
+        Housing Assistance Program Data (Owners, Renters) v2.</i> fema.gov/openfema</li>
+      <li>U.S. Census Bureau. <i>Small Area Income and Poverty Estimates; County Population Estimates.</i> census.gov</li>
+      <li>USDA Economic Research Service. <i>Rural-Urban Continuum Codes</i>, 2023. ers.usda.gov</li>
+      <li>National Weather Service. <i>Zone–County Correlation File.</i> BLS. <i>Consumer Price Index (CPI-U).</i></li>
+    </ol>
+    <p style="margin-top:0.16in">Code and app: github.com/nkvtc/final-project-cs3200</p>
+  </div>
+  <div class="tag">RIGHT PANEL · REFERENCES</div>
+</section>
+
+</body>
+</html>

@@ -6,6 +6,5 @@ python-dotenv>=1.0
 streamlit>=1.40
 plotly>=6.0
 playwright
-pypdf
 matplotlib
 scipy

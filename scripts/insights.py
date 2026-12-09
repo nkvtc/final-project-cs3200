@@ -41,6 +41,11 @@ def compute(q):
 
     chy = q(f"SELECT * FROM CountyHazardYear WHERE {WEATHER}")
     chy["aid"] = chy.public_aid + chy.household_aid
+    # A county-year counts as declared if it was in ANY weather declaration that year. (Matching on hazard type
+    # too would count, say, flood damage in a county declared for "Severe Storms" as undeclared, because NOAA and
+    # FEMA label the same event differently.)
+    flag = chy.groupby(["county_fips", "year"]).disasters.sum().gt(0).rename("declared").reset_index()
+    chy = chy.merge(flag, on=["county_fips", "year"])
     cy = q("SELECT county_fips, year, population, median_household_inc, poverty_rate FROM CountyYear")
     co = q("""SELECT c.county_fips, c.county_name, c.is_rural, s.state_abbr, s.fema_region
               FROM County c JOIN State s ON s.state_fips = c.state_fips""")
@@ -48,13 +53,14 @@ def compute(q):
     # 1. Which hazards get aid: share of damage vs share of aid
     h = chy[chy.hazard_group.isin(HAZARDS)].groupby("hazard_group").agg(
         damage=("storm_damage", "sum"), aid=("aid", "sum"))
-    h["declared_damage"] = chy[chy.disasters > 0].groupby("hazard_group").storm_damage.sum()
+    h["declared_damage"] = chy[chy.declared].groupby("hazard_group").storm_damage.sum()
     h["pct_damage"] = h.damage / h.damage.sum()
     h["pct_aid"] = h.aid / h.aid.sum()
     h["pct_damage_declared"] = h.declared_damage / h.damage
     h["aid_per_dollar"] = h.aid / h.damage
     out["hazard"] = h.reindex(HAZARDS).reset_index()
-    facts["pct_damage_undeclared"] = 1 - chy[chy.disasters > 0].storm_damage.sum() / chy.storm_damage.sum()
+    facts["undeclared_damage"] = chy[~chy.declared].storm_damage.sum()
+    facts["pct_damage_undeclared"] = facts["undeclared_damage"] / chy.storm_damage.sum()
 
     # Disaster-level table (major disasters, 1998-2024)
     d = q(f"""SELECT d.disaster_number, d.title, s.state_abbr, it.hazard_group, YEAR(d.incident_begin) AS yr,
@@ -81,6 +87,8 @@ def compute(q):
     for p in (0.01, 0.10):
         facts[f"top{int(p * 100)}_share"] = paid.aid.head(int(len(paid) * p)).sum() / paid.aid.sum()
     facts["n_major_paid"] = len(paid)
+    top1 = paid.head(int(len(paid) * 0.01))
+    facts["top1_n"], facts["top1_hurricanes"] = len(top1), int((top1.hazard_group == "Tropical").sum())
     facts["median_payout"], facts["mean_payout"] = paid.aid.median(), paid.aid.mean()
     out["top_disasters"] = paid.head(10)[["disaster_number", "title", "state_abbr", "yr", "aid"]]
 
@@ -122,6 +130,16 @@ def compute(q):
     dec = cyt[cyt.declared]
     by_area = dec.groupby("area")[["aid", "damage"]].sum()
     out["aid_ratio_by_area"] = (by_area.aid / by_area.damage).rename("aid_per_dollar").reset_index()
+    # county-years where one hazard caused at least 80% of the damage: declared how often, and aid per $1
+    main = (chy.sort_values("storm_damage", ascending=False).drop_duplicates(["county_fips", "year"])
+            [["county_fips", "year", "hazard_group", "storm_damage"]].rename(columns={"storm_damage": "main_damage"}))
+    m = cyt.merge(main, on=["county_fips", "year"])
+    m = m[(m.main_damage >= 0.8 * m.damage) & m.hazard_group.isin(HAZARDS)]
+    big, mid = m[m.damage >= 1e8], m[(m.damage >= 1e7) & m.declared]
+    mh = pd.DataFrame({"n_big": big.groupby("hazard_group").size(),
+                       "declared_big": big.groupby("hazard_group").declared.mean(),
+                       "aid_per_dollar_declared": mid.groupby("hazard_group").aid.sum() / mid.groupby("hazard_group").damage.sum()})
+    out["main_hazard"] = mh.reindex(HAZARDS).reset_index()
     out["undeclared_top"] = (cyt[~cyt.declared].nlargest(10, "damage")
                              [["county_name", "state_abbr", "year", "damage"]])
 
@@ -131,7 +149,7 @@ def compute(q):
     reg["aid_per_dollar"] = reg.aid / reg.storm_damage
     out["region"] = reg.reset_index()
     stt = g.groupby("state_abbr").agg(damage=("storm_damage", "sum"), aid=("aid", "sum"))
-    stt["undeclared_share"] = 1 - g[g.disasters > 0].groupby("state_abbr").storm_damage.sum() / stt.damage
+    stt["undeclared_share"] = 1 - g[g.declared].groupby("state_abbr").storm_damage.sum().reindex(stt.index).fillna(0) / stt.damage
     stt["aid_per_dollar"] = stt.aid / stt.damage
     out["state"] = stt.reset_index()
 
@@ -163,7 +181,6 @@ def money(x):
 def write_report(r, folder):
     import matplotlib
     import matplotlib.ticker
-    import matplotlib.text
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
@@ -177,33 +194,21 @@ def write_report(r, folder):
     f = r["facts"]
 
     def save(fig, name, title, subtitle):
-        # untitled vector copy for the poster (the poster supplies its own headings)
-        (folder / "poster").mkdir(exist_ok=True)
-        texts = [(t, t.get_fontsize()) for t in fig.findobj(matplotlib.text.Text)]
-        for t, size in texts:   # bigger text so labels stay readable when the chart is small on the poster
-            t.set_fontsize(size * 1.35)
-        fig.savefig(folder / "poster" / name.replace(".png", ".svg"))
-        for t, size in texts:
-            t.set_fontsize(size)
         fig.suptitle(title, x=0.01, ha="left", fontsize=14, fontweight="bold", color=INK, y=1.08)
         fig.text(0.01, 1.0, subtitle, ha="left", fontsize=10, color=INK2)
         fig.savefig(folder / name)
         plt.close(fig)
 
-    # 1 hazard
-    h = r["hazard"].iloc[::-1]
-    fig, ax = plt.subplots(figsize=(8, 4.2))
-    y = np.arange(len(h))
-    ax.barh(y + 0.2, h.pct_damage * 100, 0.38, color=ORANGE, label="Share of storm damage")
-    ax.barh(y - 0.2, h.pct_aid * 100, 0.38, color=BLUE, label="Share of FEMA aid")
-    ax.set_yticks(y, h.hazard_group.map(HAZARD_LABEL)); ax.set_xlabel("% of total, 1998–2024"); ax.grid(axis="y", visible=False)
-    for yi, v in zip(y, h.pct_aid * 100):
-        ax.text(v + 1, yi - 0.2, f"{v:.0f}%" if v >= 1 else f"{v:.1f}%", va="center", fontsize=9, color=INK)
-    for yi, v in zip(y, h.pct_damage * 100):
-        ax.text(v + 1, yi + 0.2, f"{v:.0f}%", va="center", fontsize=9, color=INK)
-    ax.legend(loc="lower right")
-    save(fig, "1_hazard_mismatch.png", "Hurricanes get most of the aid; floods and tornadoes get little",
-         "Share of NOAA storm damage vs. share of FEMA aid, by hazard")
+    # 1 big local disasters: declared how often, by main hazard
+    mh = r["main_hazard"].dropna(subset=["declared_big"]).iloc[::-1]
+    fig, ax = plt.subplots(figsize=(7, 4))
+    ax.barh(mh.hazard_group.map(HAZARD_LABEL), mh.declared_big * 100, color=BLUE, height=0.6)
+    for i, (v, n) in enumerate(zip(mh.declared_big * 100, mh.n_big)):
+        ax.text(v + 1, i, f"{v:.0f}%  (n={n:.0f})", va="center", fontsize=9, color=INK)
+    ax.set_xlim(0, 125); ax.set_xticks(range(0, 101, 25)); ax.set_xlabel("% that got a federal declaration that year")
+    ax.grid(axis="y", visible=False)
+    save(fig, "1_declared_by_hazard.png", "Big hail and wind storms usually get no federal declaration",
+         "Counties with over $100M of storm damage in a year, by the hazard that caused at least 80% of it")
 
     # 2 concentration
     c = r["concentration"]
@@ -277,6 +282,7 @@ def write_report(r, folder):
 
     # markdown
     h = r["hazard"].set_index("hazard_group")
+    mh_ = r["main_hazard"].set_index("hazard_group")
     t = r["tenure"].set_index("tenure")
     dp = r["days_period"].set_index("period").days
     dh = r["days_hazard"].set_index("hazard_group").days
@@ -294,26 +300,34 @@ Generated by `scripts/insights.py` from the `disaster_aid` database. Weather dis
 all dollars in 2024 dollars. "Aid" = FEMA Public Assistance (federal share) + Housing Assistance
 approved for owners and renters. "Damage" = NOAA Storm Events property and crop damage.
 
-## 1. Hurricanes get most of the aid; floods and tornadoes get very little
-![](1_hazard_mismatch.png)
+## 1. Which storms go undeclared
+![](1_declared_by_hazard.png)
 
-| Hazard | Share of damage | Share of aid | Aid per $1 damage | Damage in counties declared that year |
-|---|---|---|---|---|
-{rows(r["hazard"], lambda x: [HAZARD_LABEL[x.hazard_group], f"{x.pct_damage:.0%}", f"{x.pct_aid:.0%}", f"${x.aid_per_dollar:.2f}", f"{x.pct_damage_declared:.0%}"])}
+A county-year counts as **declared** if the county was in any FEMA weather declaration that year.
 
-- Hurricanes and tropical storms caused **{h.pct_damage['Tropical']:.0%} of storm damage but received {h.pct_aid['Tropical']:.0%} of aid**.
-- Floods caused **{h.pct_damage['Flood']:.0%} of damage but got {h.pct_aid['Flood']:.0%} of aid** (${h.aid_per_dollar['Flood']:.2f} per $1),
-  and tornadoes {h.pct_damage['Tornado']:.0%} of damage for {h.pct_aid['Tornado']:.1%} of aid (${h.aid_per_dollar['Tornado']:.2f} per $1).
-- **{f['pct_damage_undeclared']:.0%} of all recorded storm damage happened in counties that got no declaration that year.**
-  Only {h.pct_damage_declared['Tornado']:.0%} of tornado damage and {h.pct_damage_declared['Flood']:.0%} of flood damage was
-  in a declared county, compared with {h.pct_damage_declared['Tropical']:.0%} for hurricanes.
-- *Caveat:* flood losses are partly paid by the National Flood Insurance Program and hail/tornado losses by private
-  insurance, neither of which is in our aid data. The gap shows which disasters FEMA's declaration process covers.
+- **{money(f['undeclared_damage'])} ({f['pct_damage_undeclared']:.0%}) of all recorded storm damage happened in counties
+  that got no declaration that year.**
+- Of counties with over $100M of damage in a year, **{mh_.declared_big['Severe Storm']:.0%} of those hit mainly by hail and
+  wind storms got a declaration**, vs. {mh_.declared_big['Tropical']:.0%} for hurricanes and {mh_.declared_big['Flood']:.0%} for floods.
+- Even once declared, **tornado-hit counties got ${mh_.aid_per_dollar_declared['Tornado']:.2f} of aid per $1 of damage**,
+  vs. ${mh_.aid_per_dollar_declared['Tropical']:.2f} for hurricane counties and ${mh_.aid_per_dollar_declared['Flood']:.2f} for flood
+  counties (county-years with over $10M of damage, mostly from one hazard).
+
+| Main hazard | Counties with >$100M damage | Share declared | Aid per $1 damage once declared |
+|---|---|---|---|
+{rows(r["main_hazard"].dropna(subset=["declared_big"]), lambda x: [HAZARD_LABEL[x.hazard_group], f"{x.n_big:.0f}", f"{x.declared_big:.0%}", f"${x.aid_per_dollar_declared:.2f}"])}
+
+By FEMA's own disaster type, hurricane declarations received {h.pct_aid['Tropical']:.0%} of all aid. That share can't be compared
+directly with NOAA's damage categories, because NOAA files much hurricane damage as floods (e.g. Harvey).
+
+*Caveat:* hail and tornado losses are mostly paid by private insurance, and floods partly by the National Flood Insurance
+Program, neither of which is in our aid data. The gap shows what FEMA's declaration process covers.
 
 ## 2. A handful of disasters receive most of the money
 ![](2_concentration.png)
 
-- The **top 1% of major disasters ({int(f['n_major_paid'] * .01)} of {f['n_major_paid']:,}) received {f['top1_share']:.0%} of all aid**;
+- The **top 1% of major disasters ({f['top1_n']} of {f['n_major_paid']:,}) received {f['top1_share']:.0%} of all aid**,
+  and {"all" if f['top1_hurricanes'] == f['top1_n'] else f['top1_hurricanes']} of those {f['top1_n']} were hurricanes;
   the top 10% received {f['top10_share']:.0%}.
 - The median major disaster got **{money(f['median_payout'])}**, the average **{money(f['mean_payout'])}**.
 

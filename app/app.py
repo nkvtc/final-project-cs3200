@@ -375,9 +375,16 @@ def render_disasters():
                 marker=dict(size=np.clip(np.log10(events.damage + 1) * 2 + 4, 5, 18), color=ORANGE, opacity=0.8),
                 text=events.event_type + "<br>" + events.begin_date.astype(str) + "<br>" + events.damage.map(money),
                 hoverinfo="text"))
-        lat = events.lat.mean() if len(events) else pick.lat
-        lon = events.lon.mean() if len(events) else pick.lon
-        fig.update_layout(map=dict(style="carto-positron", center=dict(lat=lat, lon=lon), zoom=5.2),
+        # frame the declared counties and the storm reports, so nothing is cut off
+        pts = by_county[["county_fips"]].merge(county_centroids(), on="county_fips")[["lat", "lon"]]
+        pts = pd.concat([pts, events[["lat", "lon"]]]).dropna()
+        if len(pts):
+            lat, lon = (pts.lat.min() + pts.lat.max()) / 2, (pts.lon.min() + pts.lon.max()) / 2
+            span = max(pts.lon.max() - pts.lon.min(), (pts.lat.max() - pts.lat.min()) * 1.8, 0.5)
+            zoom = float(np.clip(np.log2(360 / span) - 0.25, 3, 9))
+        else:
+            lat, lon, zoom = pick.lat, pick.lon, 5.2
+        fig.update_layout(map=dict(style="carto-positron", center=dict(lat=lat, lon=lon), zoom=zoom),
                           height=480, margin=dict(l=0, r=0, t=0, b=0), showlegend=False)
         show(fig)
         st.markdown('<div class="note">Blue shading = FEMA aid per declared county. Orange points = NOAA storm '
@@ -445,30 +452,35 @@ with tab_ins:
                 'filters). The same numbers and poster-ready charts are in <code>docs/findings/</code>.</div>',
                 unsafe_allow_html=True)
     c = st.columns(4)
-    stat(c[0], "Damage with no declaration", f"{F['pct_damage_undeclared']:.0%}",
-         "of recorded storm damage was in counties that got no declaration that year")
-    stat(c[1], "Top 1% of disasters", f"{F['top1_share']:.0%}", "of all aid went to 14 disasters")
-    stat(c[2], "Aid vs. damage", f"{10 ** F['scale_slope']:.1f}×", "more aid for 10× more damage")
+    mh = R["main_hazard"].set_index("hazard_group")
+    stat(c[0], "Damage with no declaration", money(F["undeclared_damage"]),
+         f"{F['pct_damage_undeclared']:.0%} of storm damage hit counties with no declaration that year")
+    stat(c[1], "Top 1% of disasters", f"{F['top1_share']:.0%}",
+         f"of all aid went to {F['top1_n']} disasters, {F['top1_hurricanes']} of them hurricanes")
+    stat(c[2], "Big hail and wind storms", f"{mh.declared_big['Severe Storm']:.0%}",
+         "of counties with over $100M of this damage got a declaration")
     stat(c[3], "Days to declare", f"{dp.days.iloc[0]:.0f} → {dp.days.iloc[-1]:.0f}",
          f"median, {dp.period.iloc[0]} vs. {dp.period.iloc[-1]}")
     st.markdown('<div class="rule" style="margin-top:1.2rem"></div>', unsafe_allow_html=True)
 
     left, right = st.columns(2, gap="large")
     with left:
-        finding("1. Hurricanes get most of the aid; floods and tornadoes get little",
-                f"Hurricanes caused {hz.pct_damage['Tropical']:.0%} of storm damage but got {hz.pct_aid['Tropical']:.0%} "
-                f"of aid. Floods caused {hz.pct_damage['Flood']:.0%} of damage for {hz.pct_aid['Flood']:.0%} of aid, "
-                f"tornadoes {hz.pct_damage['Tornado']:.0%} for {hz.pct_aid['Tornado']:.1%}. Flood insurance and private "
-                "insurance (not in our data) cover part of the gap.")
-        hm = R["hazard"].melt("hazard_group", ["pct_damage", "pct_aid"], "measure", "share")
-        hm["measure"] = hm.measure.map({"pct_damage": "Share of storm damage", "pct_aid": "Share of FEMA aid"})
-        hm["hazard_group"] = hm.hazard_group.map(HZ)
-        fig = px.bar(hm, y="hazard_group", x="share", color="measure", barmode="group", orientation="h",
-                     color_discrete_sequence=[ORANGE, BLUE], labels={"hazard_group": "", "share": ""},
-                     category_orders={"hazard_group": [HZ[h] for h in insights.HAZARDS]},
-                     text=hm.share.map(lambda v: f"{v:.0%}" if v >= 0.01 else f"{v:.1%}"))
+        finding("1. Hail and wind storms go undeclared; tornado counties get little",
+                f"Of counties with over $100M of storm damage in a year, {mh.declared_big['Severe Storm']:.0%} of those hit "
+                f"mainly by hail and wind storms got a federal declaration, vs. {mh.declared_big['Tropical']:.0%} for "
+                f"hurricanes and {mh.declared_big['Flood']:.0%} for floods. Once declared, tornado-hit counties got "
+                f"${mh.aid_per_dollar_declared['Tornado']:.2f} per $1 of damage vs. "
+                f"${mh.aid_per_dollar_declared['Tropical']:.2f} for hurricane counties. Private insurance (not in our "
+                "data) covers part of the gap.")
+        m_ = R["main_hazard"].dropna(subset=["declared_big"]).copy()
+        m_["hazard"] = m_.hazard_group.map(HZ)
+        fig = px.bar(m_, y="hazard", x="declared_big", orientation="h", color_discrete_sequence=[BLUE],
+                     text=m_.declared_big.map("{:.0%}".format), labels={"hazard": "", "declared_big": ""},
+                     hover_data={"n_big": True, "hazard": False},
+                     category_orders={"hazard": [HZ[h] for h in insights.HAZARDS]})
         fig.update_traces(marker_cornerradius=4, textposition="outside", cliponaxis=False)
-        fig.update_layout(height=380, margin_t=60, xaxis=dict(tickformat=".0%", range=[0, 0.9]))
+        fig.update_layout(height=380, margin_t=60, xaxis=dict(tickformat=".0%", range=[0, 1.15],
+                          title="Counties with over $100M of damage that got a declaration"))
         show(fig)
     with right:
         finding("2. A handful of disasters receive most of the money",

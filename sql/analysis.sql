@@ -73,3 +73,34 @@ SELECT disaster_number, title, state_abbr, incident_begin, days_to_declare,
 FROM v_disaster_summary
 ORDER BY public_aid_2024 + household_aid_2024 DESC
 LIMIT 10;
+
+-- Q6. Big local disasters (over $100M of damage in a county-year, at least 80% from one hazard): how often declared?
+WITH cy AS (
+  SELECT hazard_group, storm_damage,
+         SUM(storm_damage) OVER w AS total,
+         SUM(disasters)    OVER w AS disasters,
+         RANK() OVER (PARTITION BY county_fips, year ORDER BY storm_damage DESC) AS r
+  FROM CountyHazardYear
+  WHERE hazard_group NOT IN ('Non-weather', 'Geologic')
+  WINDOW w AS (PARTITION BY county_fips, year))
+SELECT hazard_group, COUNT(*) AS counties, ROUND(AVG(disasters > 0), 2) AS share_declared
+FROM cy
+WHERE r = 1 AND storm_damage >= 0.8 * total AND total >= 1e8
+GROUP BY hazard_group
+ORDER BY share_declared DESC;
+
+-- Q7. Once declared, aid per $1 of damage by main hazard (county-years with over $10M of damage)
+WITH cy AS (
+  SELECT hazard_group, storm_damage,
+         SUM(storm_damage) OVER w                AS total,
+         SUM(disasters)    OVER w                AS disasters,
+         SUM(public_aid + household_aid) OVER w  AS aid,
+         RANK() OVER (PARTITION BY county_fips, year ORDER BY storm_damage DESC) AS r
+  FROM CountyHazardYear
+  WHERE hazard_group NOT IN ('Non-weather', 'Geologic')
+  WINDOW w AS (PARTITION BY county_fips, year))
+SELECT hazard_group, ROUND(SUM(aid) / SUM(total), 2) AS aid_per_dollar
+FROM cy
+WHERE r = 1 AND storm_damage >= 0.8 * total AND total >= 1e7 AND disasters > 0
+GROUP BY hazard_group
+ORDER BY aid_per_dollar DESC;
