@@ -55,17 +55,17 @@ def main():
     cur = conn.cursor()
 
     print("Creating tables")
-    run_sql_file(cur, SQL / "1_create_tables.sql")  # deletes the old database and starts over
+    run_sql_file(cur, SQL / "tables.sql")  # deletes the old database and starts over
     conn.database = "disaster_aid"
 
     print("Loading data")
     for csv_name, table in TABLES:
         load_csv(conn, cur, csv_name, table)
 
-    for step, f in [("Linking storms to disasters", "2_link_storms.sql"),
-                    ("Creating views", "3_views.sql"),
-                    ("Building summary table", "4_summary_table.sql"),
-                    ("Creating stored procedures", "5_stored_procedures.sql")]:
+    for step, f in [("Linking storms to disasters", "link_storms.sql"),
+                    ("Creating views", "views.sql"),
+                    ("Building summary table", "summary.sql"),
+                    ("Creating stored procedures", "procedures.sql")]:
         t0 = time.time()
         print(step, end=" ", flush=True)
         run_sql_file(cur, SQL / f)

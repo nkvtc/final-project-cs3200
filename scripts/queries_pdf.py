@@ -1,6 +1,6 @@
-"""runs every query in sql/6_queries.sql and saves them with their output as a pdf
+"""runs every query in sql/queries.sql and saves them with their output as a pdf
 
-    python scripts/queries_pdf.py submission/groupXX_queries_and_output.pdf
+    python scripts/queries_pdf.py submission/group20_queries_and_output.pdf
 
 needs the database running, edge or chrome, playwright and pygments
 """
@@ -21,7 +21,7 @@ TEAM = "Jack Dushey, Nikita Kudrin, Akin Nayyar, Noah Torres"
 
 def read_queries():
     """splits the file up by question"""
-    text = (ROOT / "sql" / "6_queries.sql").read_text(encoding="utf-8")
+    text = (ROOT / "sql" / "queries.sql").read_text(encoding="utf-8")
     out = []
     for block in re.split(r"(?m)^(?=-- q\d+\.)", text)[1:]:
         out.append((re.match(r"-- (q\d+)\.", block).group(1).upper(), block.strip()))
@@ -85,4 +85,4 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else str(Path(ROOT) / "submission" / "groupXX_queries_and_output.pdf"))
+    main(sys.argv[1] if len(sys.argv) > 1 else str(Path(ROOT) / "submission" / "group20_queries_and_output.pdf"))
