@@ -1,9 +1,9 @@
-"""Clean the raw downloads into one CSV per database table (data/processed/).
+"""cleans the raw files and makes one csv for each table in data/processed/
 
-Run from the repo root after download_data.py:
+run after download_data.py:
     python scripts/clean_data.py
 
-Every county is identified by a 5-digit FIPS code (2-digit state + 3-digit county).
+every county uses the 5 digit fips code (2 for the state, 3 for the county)
 """
 import re
 from pathlib import Path
@@ -23,7 +23,7 @@ FEMA_REGION = {
 }
 REGION_OF = {st: r for r, states in FEMA_REGION.items() for st in states.split()}
 
-# FEMA incident types, grouped into broader hazard groups for charts and maps
+# fema's disaster types, put into bigger groups for the charts and maps
 HAZARD_GROUP = {
     "Hurricane": "Tropical", "Tropical Storm": "Tropical", "Tropical Depression": "Tropical",
     "Typhoon": "Tropical", "Coastal Storm": "Tropical",
@@ -37,7 +37,7 @@ HAZARD_GROUP = {
     "Toxic Substances": "Non-weather", "Other": "Non-weather",
 }
 
-# Each NOAA event type -> the FEMA incident type it belongs to (None = no FEMA equivalent)
+# matches each noaa storm type to a fema type (None means fema doesn't have one)
 EVENT_TO_INCIDENT = {
     "Hurricane (Typhoon)": "Hurricane", "Storm Surge/Tide": "Hurricane", "Marine Hurricane/Typhoon": "Hurricane",
     "Tropical Storm": "Tropical Storm", "Marine Tropical Storm": "Tropical Storm",
@@ -77,7 +77,7 @@ DAMAGE_CATEGORIES = [
 
 
 def fips(state, county):
-    """Two numeric columns -> 5-digit FIPS strings."""
+    """turns the state and county numbers into a 5 digit fips code"""
     return state.astype(int).astype(str).str.zfill(2) + county.astype(int).astype(str).str.zfill(3)
 
 
@@ -87,7 +87,7 @@ def save(df, name):
     print(f"  {name:20} {len(df):>10,} rows")
 
 
-# ------------------------------------------------------------------ places
+# places
 
 def places():
     ref = RAW / "reference"
@@ -98,14 +98,14 @@ def places():
     states = states.dropna(subset=["fema_region"])
     states["fema_region"] = states.fema_region.astype(int)
 
-    # county list = 2020 list + any older/newer county codes in the population files
+    # start with the 2020 county list, then add any codes that only show up in the population files
     names = [nc.assign(county_fips=nc.STATEFP + nc.COUNTYFP)[["county_fips", "COUNTYNAME"]]
              .rename(columns={"COUNTYNAME": "county_name"})]
     for f in sorted((RAW / "census" / "population").glob("*.csv")):
         p = pd.read_csv(f, encoding="latin-1", dtype={"STATE": str, "COUNTY": str})
         p = p[p.COUNTY.astype(int) > 0]
         names.append(pd.DataFrame({"county_fips": fips(p.STATE, p.COUNTY), "county_name": p.CTYNAME}))
-    counties = pd.concat(names).drop_duplicates("county_fips")  # first = 2020 name
+    counties = pd.concat(names).drop_duplicates("county_fips")  # keeps the 2020 name
     counties["state_fips"] = counties.county_fips.str[:2]
     counties = counties[counties.state_fips.isin(states.state_fips)]
 
@@ -131,9 +131,9 @@ def places():
 
 
 def county_years(counties):
-    """Population (Census estimates) + median income and poverty (SAIPE) per county per year."""
+    """population, income and poverty for each county each year"""
     pop_parts = []
-    # later files win for overlapping years (2010, 2020)
+    # 2010 and 2020 are in two files, so use the newer one
     for f in sorted((RAW / "census" / "population").glob("*.csv")):
         p = pd.read_csv(f, encoding="latin-1", dtype={"STATE": str, "COUNTY": str})
         p = p[p.COUNTY.astype(int) > 0]
@@ -142,7 +142,7 @@ def county_years(counties):
         long["year"] = long.year.str[-4:].astype(int)
         pop_parts.append(long)
     pop = pd.concat(pop_parts).drop_duplicates(["county_fips", "year"], keep="last")
-    # estimates start in 2000; use the 2000 value for 1998-1999
+    # population starts in 2000, so 1998 and 1999 just use the 2000 number
     early = pop[pop.year == 2000]
     pop = pd.concat([pop] + [early.assign(year=y) for y in (1998, 1999)])
 
@@ -152,7 +152,7 @@ def county_years(counties):
         year = 1900 + yy if yy > 50 else 2000 + yy
         for line in open(f, encoding="latin-1"):
             t = line.split()
-            if len(t) < 21 or int(t[1]) == 0:  # county 0 = state or national total
+            if len(t) < 21 or int(t[1]) == 0:  # county 0 is a state or national total, skip it
                 continue
             rows.append((t[0].zfill(2) + t[1].zfill(3), year, t[5], t[20]))
     saipe = pd.DataFrame(rows, columns=["county_fips", "year", "poverty_rate", "median_household_inc"])
@@ -166,7 +166,7 @@ def county_years(counties):
     save(cy[["county_fips", "year", "population", "median_household_inc", "poverty_rate"]], "county_year")
 
 
-# ------------------------------------------------------------------ lookups
+# lookups
 
 def lookups():
     save(pd.DataFrame(list(HAZARD_GROUP.items()), columns=["incident_type", "hazard_group"]), "incident_type")
@@ -175,13 +175,13 @@ def lookups():
     save(pd.read_csv(RAW / "reference" / "cpi_u_monthly.csv"), "cpi")
 
 
-# ------------------------------------------------------------------ NOAA storms
+# noaa storms
 
 def parse_damage(s):
-    """'10.00K' -> 10000.0, '1.5M' -> 1500000.0, '0' -> 0, missing -> NaN."""
+    """turns noaa's damage text into a number, like '10.00K' to 10000 (stays empty if it's missing)"""
     parts = s.astype(object).where(s.notna(), "").astype(str).str.strip().str.upper().str.extract(r"^([\d.]*)([HKMB]?)$")
     num = pd.to_numeric(parts[0], errors="coerce")
-    num = num.where(parts[0] != "", 0.0)                      # a bare 'K' means 0
+    num = num.where(parts[0] != "", 0.0)                      # sometimes it's just 'K' with no number, count that as 0
     mult = parts[1].map({"H": 1e2, "K": 1e3, "M": 1e6, "B": 1e9, "": 1.0}).astype(float)
     return (num * mult).where(s.notna()).round(2)
 
@@ -200,7 +200,7 @@ def storms(counties, abbr_of):
     n = pd.concat((pd.read_csv(f, usecols=cols, low_memory=False) for f in files), ignore_index=True)
     total = len(n)
     n = n.dropna(subset=["STATE_FIPS", "CZ_FIPS"])
-    n = n[(n.CZ_TYPE != "M") & n.STATE_FIPS.astype(int).astype(str).str.zfill(2).isin(list(abbr_of))]  # land events
+    n = n[(n.CZ_TYPE != "M") & n.STATE_FIPS.astype(int).astype(str).str.zfill(2).isin(list(abbr_of))]  # no marine zones
     n = n.drop_duplicates("EVENT_ID")
 
     se = pd.DataFrame({
@@ -224,7 +224,7 @@ def storms(counties, abbr_of):
     for c in ["deaths", "injuries"]:
         se[c] = se[c].astype(int)
 
-    # counties each event touched: county events directly, zone events via the NWS zone-county map
+    # figure out which counties each storm hit, zones use the weather service's zone to county file
     county_ev = n[n.CZ_TYPE == "C"]
     direct = pd.DataFrame({"event_id": county_ev.EVENT_ID, "county_fips": fips(county_ev.STATE_FIPS, county_ev.CZ_FIPS)})
     zc_file = next((RAW / "reference").glob("zone_county_*.dbx"))
@@ -237,7 +237,7 @@ def storms(counties, abbr_of):
     zoned.columns = ["event_id", "county_fips"]
     sec = pd.concat([direct, zoned]).drop_duplicates()
     sec = sec[sec.county_fips.isin(counties.county_fips) & sec.event_id.isin(se.event_id)]
-    # split each event's damage evenly across its counties
+    # split the damage evenly between the counties
     sec = sec.merge(se[["event_id", "damage_property"]])
     sec["damage_share"] = (sec.damage_property / sec.groupby("event_id").event_id.transform("size")).round(2)
     sec = sec.drop(columns="damage_property")
@@ -251,7 +251,7 @@ def storms(counties, abbr_of):
     save(sec, "storm_event_county")
 
 
-# ------------------------------------------------------------------ FEMA
+# fema
 
 def to_date(s):
     return pd.to_datetime(s, errors="coerce", utc=True).dt.strftime("%Y-%m-%d")
@@ -282,7 +282,7 @@ def fema(states, counties):
         "pa_declared": flag(dis.paProgramDeclared),
         "hm_declared": flag(dis.hmProgramDeclared),
     })
-    # FEMA files the 9/11 attacks (and a few other explosions) as "Fire"; keep them out of the wildfire numbers
+    # fema has 9/11 and a few explosions as "fire", so change those or they'd count as wildfires
     blast = (disaster.incident_type == "Fire") & disaster.title.str.contains("Explosion", case=False)
     disaster.loc[blast, "incident_type"] = "Explosion"
     save(disaster, "disaster")
@@ -291,7 +291,7 @@ def fema(states, counties):
     dc = dc[(d.fipsCountyCode != 0).values & dc.county_fips.isin(counties.county_fips)].drop_duplicates()
     save(dc, "disaster_county")
 
-    # Public Assistance projects
+    # aid to local governments
     pa = pd.read_csv(RAW / "fema" / "PublicAssistanceFundedProjectsDetails.csv", low_memory=False)
     pa = pa[pa.disasterNumber.isin(disaster.disaster_number)]
     cf = fips(pa.stateNumberCode, pa.countyCode)
@@ -309,14 +309,14 @@ def fema(states, counties):
     print(f"  PA projects with a county: {aid.county_fips.notna().mean():.0%} (rest are statewide)")
     save(aid, "aid_project")
 
-    # Household (Individual) Assistance: owners + renters, county matched by name
+    # aid to households, this file only has county names so we match by name
     c = counties.assign(state_abbr=counties.state_fips.map(dict(zip(states.state_fips, states.state_abbr))))
     split = c.county_name.str.extract(r"^(.*?)\s*(County|Parish|Borough|Census Area|City and Borough|"
                                       r"Municipality|Municipio|city|Planning Region)?$")
     c["name_key"] = split[0].str.lower().str.replace(r"[^a-z]", "", regex=True)
     c["type_key"] = split[1].fillna("").str.lower()
     by_type = c.drop_duplicates(["state_abbr", "name_key", "type_key"])
-    by_name = c[~c.duplicated(["state_abbr", "name_key"], keep=False)]  # names unique within a state
+    by_name = c[~c.duplicated(["state_abbr", "name_key"], keep=False)]  # only use names that show up once in a state
 
     parts = []
     for tenure, f in [("Owner", "HousingAssistanceOwners.csv"), ("Renter", "HousingAssistanceRenters.csv")]:

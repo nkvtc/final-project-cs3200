@@ -1,8 +1,8 @@
--- Research question queries. Run after load_database.py (e.g. paste into VS Code's MySQL extension
--- or run: mysql -u root -p disaster_aid < sql/analysis.sql). Dollars are 2024 dollars.
+-- extra queries that show up as options in the app's query tab
+-- the ones for the report are in 6_queries.sql
 USE disaster_aid;
 
--- Q1. Which hazard types cause the most storm damage, and which get the most aid?
+-- q1. which types of storms do the most damage, and which get the most aid?
 SELECT hazard_group,
        ROUND(SUM(storm_damage) / 1e9, 1)                 AS damage_billions,
        ROUND(SUM(public_aid + household_aid) / 1e9, 1)   AS aid_billions
@@ -10,7 +10,7 @@ FROM CountyHazardYear
 GROUP BY hazard_group
 ORDER BY damage_billions DESC;
 
--- Q2. Aid per dollar of storm damage, by state (weather hazards only)
+-- q2. aid per dollar of damage for each state
 SELECT s.state_abbr,
        ROUND(SUM(t.storm_damage) / 1e9, 2)                               AS damage_billions,
        ROUND(SUM(t.public_aid + t.household_aid) / 1e9, 2)               AS aid_billions,
@@ -23,7 +23,7 @@ GROUP BY s.state_abbr
 HAVING SUM(t.storm_damage) > 0
 ORDER BY aid_per_dollar DESC;
 
--- Q3. Days from the start of a disaster to its declaration, by year (major disasters)
+-- q3. how many days it took to declare disasters each year
 SELECT YEAR(incident_begin) AS year,
        COUNT(*)                         AS disasters,
        ROUND(AVG(days_to_declare), 1)   AS avg_days,
@@ -33,7 +33,7 @@ WHERE declaration_type = 'DR' AND days_to_declare >= 0
 GROUP BY YEAR(incident_begin)
 ORDER BY year;
 
--- Q4. Aid per dollar of damage for rural vs. metro counties, by income group
+-- q4. aid per dollar of damage for rural and metro counties, by income group
 WITH county_totals AS (
     SELECT t.county_fips,
            SUM(t.storm_damage)                 AS damage,
@@ -56,9 +56,9 @@ JOIN County c ON c.county_fips = ct.county_fips
 JOIN (SELECT county_fips, NTILE(5) OVER (ORDER BY income) AS income_group FROM county_income) NTILE_GROUP
      ON NTILE_GROUP.county_fips = ct.county_fips
 GROUP BY area, NTILE_GROUP.income_group
-ORDER BY area, NTILE_GROUP.income_group;   -- income_group 1 = lowest-income fifth
+ORDER BY area, NTILE_GROUP.income_group;   -- 1 is the lowest income group
 
--- Q5. Household aid approval rate, owners vs. renters, by year
+-- q5. how often owners and renters get approved each year
 SELECT year, tenure,
        SUM(valid_registrations)                                AS applied,
        SUM(approved_count)                                     AS approved,
@@ -67,14 +67,14 @@ FROM v_household_aid
 GROUP BY year, tenure
 ORDER BY year, tenure;
 
--- Bonus: the 10 disasters with the most aid
+-- bonus: the 10 disasters that got the most aid
 SELECT disaster_number, title, state_abbr, incident_begin, days_to_declare,
        ROUND((public_aid_2024 + household_aid_2024) / 1e9, 2) AS total_aid_billions
 FROM v_disaster_summary
 ORDER BY public_aid_2024 + household_aid_2024 DESC
 LIMIT 10;
 
--- Q6. Big local disasters (over $100M of damage in a county-year, at least 80% from one hazard): how often declared?
+-- q6. how often counties with over $100 million in damage get declared, by storm type
 WITH cy AS (
   SELECT hazard_group, storm_damage,
          SUM(storm_damage) OVER w AS total,
@@ -89,7 +89,7 @@ WHERE r = 1 AND storm_damage >= 0.8 * total AND total >= 1e8
 GROUP BY hazard_group
 ORDER BY share_declared DESC;
 
--- Q7. Once declared, aid per $1 of damage by main hazard (county-years with over $10M of damage)
+-- q7. once a county is declared, how much aid it gets per dollar of damage, by storm type
 WITH cy AS (
   SELECT hazard_group, storm_damage,
          SUM(storm_damage) OVER w                AS total,
@@ -105,7 +105,7 @@ WHERE r = 1 AND storm_damage >= 0.8 * total AND total >= 1e7 AND disasters > 0
 GROUP BY hazard_group
 ORDER BY aid_per_dollar DESC;
 
--- Q8. The most underfunded big disasters: least aid per $1 of linked damage (over $1B of damage)
+-- q8. big disasters that got the least aid for their damage
 SELECT s.title, s.state_abbr, YEAR(s.incident_begin) AS yr,
        ROUND(l.damage / 1e9, 2)                                          AS damage_billions,
        ROUND((s.public_aid_2024 + s.household_aid_2024) / 1e9, 3)        AS aid_billions,

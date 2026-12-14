@@ -1,6 +1,6 @@
-"""Disaster Aid Explorer: a small front end over the disaster_aid MySQL database.
+"""our app for exploring the database
 
-Run from the repo root (after load_database.py):
+run from the main folder after load_database.py:
     streamlit run app/app.py
 """
 import json
@@ -22,13 +22,13 @@ import insights  # noqa: E402
 
 st.set_page_config(page_title="Disaster Aid Explorer", layout="wide")
 
-# ------------------------------------------------------------------ look and feel
+# colors and styling
 
 INK, INK_2, RULE, PAPER = "#191919", "#666666", "#dedbd3", "#fbfaf8"
 BLUE, ORANGE, AQUA, GRAY = "#257de0", "#f47230", "#00b894", "#a3a3a3"
 SERIF = "'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif"
 
-# Map points: three hazard colors + gray "Other" (more hues can't be told apart on a scatter map)
+# only 3 colors plus gray, any more and you can't tell the dots apart
 HZ = insights.HAZARD_LABEL
 POINT_GROUP = {"Tropical": "Hurricanes", "Flood": "Floods",
                "Severe Storm": "Severe storms & tornadoes", "Tornado": "Severe storms & tornadoes"}
@@ -63,7 +63,7 @@ pio.templates["paper"] = go.layout.Template(layout=dict(
 pio.templates.default = "plotly_white+paper"
 
 
-# ------------------------------------------------------------------ data helpers
+# getting the data
 
 @st.cache_resource
 def _conn():
@@ -73,7 +73,7 @@ def _conn():
 def get_conn():
     try:
         return _conn()
-    except Exception as e:  # most often: the MySQL server (or the Docker container running it) is not started
+    except Exception as e:  # usually this means mysql isn't running
         st.error(f"Can't connect to MySQL ({e}). Start your MySQL server (or `docker start cs3200test` if you use "
                  "the Docker setup), check the settings in `.env`, then refresh this page.")
         st.stop()
@@ -81,7 +81,7 @@ def get_conn():
 
 def to_frame(cur):
     df = pd.DataFrame(cur.fetchall(), columns=[c[0] for c in cur.description])
-    for c in df.columns:  # MySQL DECIMAL comes back as Decimal objects
+    for c in df.columns:  # mysql decimals come back as a weird type, turn them into regular numbers
         if df[c].dtype == object and len(df) and df[c].map(lambda v: hasattr(v, "as_tuple")).any():
             df[c] = df[c].astype(float)
     return df
@@ -112,7 +112,7 @@ def in_list(values):
 
 
 def show(fig):
-    """Plotly chart with no legend title or toolbar, for a cleaner print-like look."""
+    """shows a chart without the toolbar"""
     fig.update_layout(legend_title_text="")
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
@@ -124,7 +124,7 @@ def counties_geojson():
 
 @st.cache_data
 def county_centroids():
-    """Rough centroid (mean of the largest polygon's outline) for every county."""
+    """finds roughly the middle of each county for the map"""
     rows = []
     for f in counties_geojson()["features"]:
         g = f["geometry"]
@@ -137,7 +137,7 @@ def county_centroids():
 
 @st.cache_data(show_spinner="Loading disasters...", ttl=3600)
 def disasters():
-    """One row per disaster: payout (2024 $), linked storm damage, population, map location."""
+    """one row per disaster with the aid, damage, population and where it goes on the map"""
     d = q("""
         SELECT d.disaster_number, d.title, s.state_abbr, s.state_name, d.declaration_type, d.incident_type,
                it.hazard_group, d.incident_begin, d.declaration_date,
@@ -174,7 +174,7 @@ def disasters():
     d["storm_reports"] = d.storm_reports.fillna(0).astype(int)
     d["year"] = pd.to_datetime(d.incident_begin).dt.year
 
-    # Map location: average of the declared counties' centroids (state center if none listed)
+    # put the dot in the middle of the counties that were declared
     dc = q("SELECT disaster_number, county_fips FROM DisasterCounty").merge(county_centroids(), on="county_fips")
     loc = dc.groupby("disaster_number")[["lat", "lon"]].mean().reset_index()
     cc = county_centroids().assign(state_fips=lambda x: x.county_fips.str[:2])
@@ -188,7 +188,7 @@ def disasters():
     return d.drop(columns=["pa", "ha", "lat_st", "lon_st"])
 
 
-# ------------------------------------------------------------------ header + filters
+# title and filters
 
 st.markdown('<div class="kicker">CS3200 · Final project · NOAA, FEMA, U.S. Census</div>', unsafe_allow_html=True)
 st.title("Storm Damage and Disaster Aid in U.S. Counties, 1998–2024")
@@ -237,7 +237,7 @@ tab_dis, tab_ins, tab_query, tab_rq, tab_about = st.tabs(
     ["Disasters", "Insights", "Query the database", "Research questions", "About the data"])
 
 
-# ------------------------------------------------------------------ tab 1: disasters
+# tab 1: disasters
 
 def card(col, label, row, value):
     col.markdown(
@@ -324,7 +324,7 @@ def render_disasters():
     st.markdown(f'<div class="note">{len(tbl):,} disasters. Click a row to see it in detail below.</div>',
                 unsafe_allow_html=True)
 
-    # ---------------- detail for one disaster
+    # detail for one disaster
     rows = event.selection.rows if event and event.selection else []
     pick = t.iloc[rows[0]] if rows else (t.iloc[0] if len(t) else paid.loc[paid.payout.idxmax()])
     dn = int(pick.disaster_number)
@@ -375,7 +375,7 @@ def render_disasters():
                 marker=dict(size=np.clip(np.log10(events.damage + 1) * 2 + 4, 5, 18), color=ORANGE, opacity=0.8),
                 text=events.event_type + "<br>" + events.begin_date.astype(str) + "<br>" + events.damage.map(money),
                 hoverinfo="text"))
-        # frame the declared counties and the storm reports, so nothing is cut off
+        # zoom the map so all the counties and storms fit
         pts = by_county[["county_fips"]].merge(county_centroids(), on="county_fips")[["lat", "lon"]]
         pts = pd.concat([pts, events[["lat", "lon"]]]).dropna()
         if len(pts):
@@ -426,7 +426,7 @@ with tab_dis:
 
 
 
-# ------------------------------------------------------------------ tab: insights (same numbers as scripts/insights.py)
+# tab: insights (same numbers as scripts/insights.py)
 
 @st.cache_data(show_spinner="Finding patterns (about 20 seconds the first time)...", ttl=3600)
 def insight_data():
@@ -600,19 +600,18 @@ with tab_ins:
                 'mitigation grants; all patterns are descriptive, not causal.</div>', unsafe_allow_html=True)
 
 
-# ------------------------------------------------------------------ tab 2: SQL query console
+# tab 2: sql query console
 
 def preset_queries():
-    """Pull the commented queries out of sql/analysis.sql so the presets match the report."""
+    """gets the queries from sql/analysis.sql to use as options"""
     text = (ROOT / "sql" / "analysis.sql").read_text(encoding="utf-8")
     out = {}
     for block in text.split(";"):
         lines = [ln for ln in block.strip().splitlines()]
-        names = [ln.strip("- ").strip() for ln in lines if ln.startswith("-- ") and not ln.startswith("-- Research")
-                 and not ln.startswith("-- or run")]
+        names = [ln.strip("- ").strip() for ln in lines if re.match(r"-- (q\d|bonus)", ln)]
         sql = "\n".join(ln for ln in lines if not ln.startswith("--")).strip()
         if sql.upper().startswith(("SELECT", "WITH")) and names:
-            out[names[-1]] = sql
+            out[names[-1][0].upper() + names[-1][1:]] = sql
     return out
 
 
@@ -641,7 +640,7 @@ READ_ONLY = re.compile(r"^\s*(SELECT|WITH|SHOW|DESCRIBE|DESC|EXPLAIN)\b", re.I)
 
 
 def run_readonly(sql):
-    conn = connect()  # separate connection so a slow query never blocks the app's own queries
+    conn = connect()  # own connection so a slow query doesn't freeze the rest of the app
     try:
         cur = conn.cursor()
         cur.execute("SET SESSION TRANSACTION READ ONLY")
@@ -677,7 +676,7 @@ with tab_query:
                                 unsafe_allow_html=True)
                     st.dataframe(res.head(5000), hide_index=True, width="stretch")
                     st.download_button("Download CSV", res.to_csv(index=False), "query_result.csv", "text/csv")
-                except Exception as e:  # show MySQL's message instead of a stack trace
+                except Exception as e:  # show the mysql error
                     st.error(str(e))
     with right:
         st.markdown("**Tables**")
@@ -689,7 +688,7 @@ with tab_query:
                 st.dataframe(g[["column", "type"]], hide_index=True, width="stretch")
 
 
-# ------------------------------------------------------------------ tab 3: research questions
+# tab 3: research questions
 
 with tab_rq:
     gf = f"year BETWEEN %s AND %s AND hazard_group IN ({in_list(groups)})"
@@ -765,7 +764,7 @@ with tab_rq:
     show(fig)
 
 
-# ------------------------------------------------------------------ tab 4: about
+# tab 4: about
 
 with tab_about:
     counts = q("""SELECT table_name AS `Table`, table_rows AS `Rows (approx.)`
@@ -786,7 +785,7 @@ with tab_about:
 - **Payout** = FEMA Public Assistance (federal share of every funded project) + Individuals and
   Households Program housing aid approved for owners and renters. Converted to 2024 dollars with the
   CPI-U for the declaration month.
-- **Linked storm damage** = NOAA property and crop damage from storm reports in a declared county
+- **Linked storm damage** = NOAA property damage from storm reports in a declared county
   whose start date falls inside the disaster's incident period (weather disasters only). Reports
   recorded by weather zone are split evenly across the zone's counties.
 - **Population** = Census population of the declared counties in the incident year.

@@ -1,10 +1,9 @@
-"""Build the MySQL database from data/processed/ (run clean_data.py first).
+"""builds the whole database from data/processed/ (run clean_data.py first)
 
     python scripts/load_database.py
 
-Steps: create tables (sql/schema.sql) -> load every CSV -> link storms to disasters
-(sql/link_storms.sql) -> create views (sql/views.sql) -> build the summary table (sql/summary.sql).
-Re-running starts from scratch. Takes about 5-10 minutes.
+makes the tables, loads every csv, then runs the rest of the files in sql/ in order
+it starts over from scratch every time and takes about 5-10 minutes
 """
 import time
 
@@ -15,7 +14,7 @@ from db import ROOT, connect
 PROCESSED = ROOT / "data" / "processed"
 SQL = ROOT / "sql"
 
-# CSV file -> table, in an order that respects foreign keys
+# which csv goes in which table, the order matters because of the foreign keys
 TABLES = [
     ("state", "State"), ("county", "County"), ("county_year", "CountyYear"),
     ("incident_type", "IncidentType"), ("event_type", "EventType"),
@@ -28,9 +27,11 @@ BATCH = 20_000
 
 
 def run_sql_file(cur, path):
-    """Run every statement in a .sql file (statements end with ';' at the end of a line)."""
+    """runs everything in a .sql file one statement at a time"""
     text = "\n".join(line for line in path.read_text().splitlines() if not line.strip().startswith("--"))
-    for stmt in text.split(";\n"):
+    # the stored procedures have ; inside them, so those get split on // instead
+    text, _, routines = text.partition("DELIMITER //")
+    for stmt in text.split(";\n") + routines.replace("DELIMITER ;", "").split("//"):
         if stmt.strip():
             cur.execute(stmt)
 
@@ -54,16 +55,17 @@ def main():
     cur = conn.cursor()
 
     print("Creating tables")
-    run_sql_file(cur, SQL / "schema.sql")  # drops and recreates the database
+    run_sql_file(cur, SQL / "1_create_tables.sql")  # deletes the old database and starts over
     conn.database = "disaster_aid"
 
     print("Loading data")
     for csv_name, table in TABLES:
         load_csv(conn, cur, csv_name, table)
 
-    for step, f in [("Linking storms to disasters", "link_storms.sql"),
-                    ("Creating views", "views.sql"),
-                    ("Building summary table", "summary.sql")]:
+    for step, f in [("Linking storms to disasters", "2_link_storms.sql"),
+                    ("Creating views", "3_views.sql"),
+                    ("Building summary table", "4_summary_table.sql"),
+                    ("Creating stored procedures", "5_stored_procedures.sql")]:
         t0 = time.time()
         print(step, end=" ", flush=True)
         run_sql_file(cur, SQL / f)

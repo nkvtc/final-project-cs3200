@@ -1,10 +1,10 @@
-"""Build the poster print pages (letter size, cut out and glue onto a tri-fold board).
+"""makes the pages we printed for the poster
 
-    python scripts/poster_maps.py    # (re)make the two full-page maps (needs the database)
-    python scripts/build_poster.py   # -> docs/poster/Poster_print_pages.pdf and Conclusions_print.pdf
+    python scripts/poster_maps.py    # makes the two big maps (needs the database)
+    python scripts/build_poster.py   # makes Poster_print_pages.pdf and Conclusions_print.pdf
 
-Needs Microsoft Edge (or Chrome) and: pip install playwright
-Edit the text in docs/poster/print_pages.html and conclusions_print.html.
+needs edge or chrome, and playwright
+to change the text, edit print_pages.html and conclusions_print.html in docs/poster/
 """
 import sys
 from pathlib import Path

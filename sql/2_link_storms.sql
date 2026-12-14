@@ -1,6 +1,7 @@
--- Match each storm to the disaster declaration it most likely belongs to:
--- the storm hit a county named in the declaration, during the declared incident period,
--- and both are weather events (pandemics, earthquakes, etc. are skipped).
+-- step 2: match storms to disasters
+-- noaa and fema don't share an id, so we match them by county and date
+-- a storm counts as part of a disaster if it hit a county in the declaration during the disaster's dates
+-- we skip things that aren't weather, like covid and earthquakes
 INSERT INTO EventDisasterLink (event_id, disaster_number, county_fips)
 SELECT sec.event_id, dc.disaster_number, sec.county_fips
 FROM StormEventCounty sec

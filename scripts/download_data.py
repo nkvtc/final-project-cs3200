@@ -1,11 +1,10 @@
-"""Download every raw data file the project needs into data/raw/.
+"""downloads all the raw data into data/raw/
 
-Run from the repo root:
     python scripts/download_data.py            # everything
-    python scripts/download_data.py fema noaa  # only some groups
+    python scripts/download_data.py fema noaa  # only some of it
 
-Files that already exist are skipped, so re-running is safe and resumes
-an interrupted download. No API keys are needed.
+it skips files you already have, so if it stops you can just run it again
+you don't need any api keys
 """
 import re
 import sys
@@ -16,12 +15,12 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
-YEARS = range(1998, 2025)  # 1998-2024: first year of FEMA aid-project data through last complete year
+YEARS = range(1998, 2025)  # fema's aid project data starts in 1998, and 2024 is the last full year
 HEADERS = {"User-Agent": "cs3200-final-project data download (student project)"}
 
 
 def fetch(url, dest, retries=3):
-    """Stream url to dest, skipping files that already exist."""
+    """downloads one file, skips it if we already have it"""
     dest = Path(dest)
     if dest.exists() and dest.stat().st_size > 0:
         print(f"  skip  {dest.relative_to(ROOT)} (already downloaded)")
@@ -40,27 +39,27 @@ def fetch(url, dest, retries=3):
             mb = dest.stat().st_size / 1e6
             print(f"  ok    {dest.relative_to(ROOT)}  {mb:,.1f} MB  {time.time() - t0:.0f}s")
             return
-        except Exception as e:  # network hiccup: retry with backoff
+        except Exception as e:  # if the internet cuts out, wait a bit and try again
             print(f"  retry {attempt}/{retries} {url}: {e}")
             time.sleep(5 * attempt)
     raise RuntimeError(f"failed to download {url}")
 
 
 def fema():
-    """OpenFEMA full-dataset CSV exports (always the latest version)."""
+    """all the fema files"""
     print("FEMA")
     base = "https://www.fema.gov/api/open"
     for name, ver in [
-        ("DisasterDeclarationsSummaries", "v2"),          # every declaration, one row per county
-        ("PublicAssistanceFundedProjectsDetails", "v2"),  # aid to local governments, per project
-        ("HousingAssistanceOwners", "v2"),                # aid to homeowners, by disaster + ZIP
-        ("HousingAssistanceRenters", "v2"),               # aid to renters, by disaster + ZIP
+        ("DisasterDeclarationsSummaries", "v2"),          # every declaration
+        ("PublicAssistanceFundedProjectsDetails", "v2"),  # aid to local governments
+        ("HousingAssistanceOwners", "v2"),                # aid to homeowners
+        ("HousingAssistanceRenters", "v2"),               # aid to renters
     ]:
         fetch(f"{base}/{ver}/{name}.csv", RAW / "fema" / f"{name}.csv")
 
 
 def noaa():
-    """NOAA Storm Events 'details' files, one gzip CSV per year (newest revision of each)."""
+    """noaa storm files, one for each year"""
     print("NOAA Storm Events")
     base = "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/"
     listing = requests.get(base, headers=HEADERS, timeout=60).text
@@ -78,12 +77,12 @@ def noaa():
 
 
 def census():
-    """County income/poverty (SAIPE) by year, and county population estimates."""
+    """income, poverty and population for each county"""
     print("Census")
     saipe = "https://www2.census.gov/programs-surveys/saipe/datasets"
     for y in YEARS:
         yy = f"{y % 100:02d}"
-        # older years are .dat, newer years .txt; both use the same fixed-width layout
+        # older years are .dat and newer ones are .txt, but they're laid out the same
         for ext in ("txt", "dat"):
             url = f"{saipe}/{y}/{y}-state-and-county/est{yy}all.{ext}"
             if requests.head(url, headers=HEADERS, timeout=60).status_code == 200:
@@ -101,9 +100,9 @@ def census():
 
 
 def cpi_bls():
-    """Monthly CPI-U (all items, US city average, not seasonally adjusted) from the BLS API.
+    """monthly inflation numbers from the bls api
 
-    The keyless v1 API returns at most 10 years per request, so we ask in chunks.
+    without a key you can only get 10 years at a time, so we do it in chunks
     """
     dest = RAW / "reference" / "cpi_u_monthly.csv"
     if dest.exists():
@@ -120,7 +119,7 @@ def cpi_bls():
         if body.get("status") != "REQUEST_SUCCEEDED":
             raise RuntimeError(f"BLS API error: {body.get('message')}")
         for d in body["Results"]["series"][0]["data"]:
-            if d["period"].startswith("M") and d["period"] != "M13":  # M13 = annual average
+            if d["period"].startswith("M") and d["period"] != "M13":  # m13 is the yearly average, skip it
                 rows.append((int(d["year"]), int(d["period"][1:]), d["value"]))
     rows.sort()
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -131,22 +130,22 @@ def cpi_bls():
 
 
 def reference():
-    """Small lookup files: county list, rural codes, NOAA zone-to-county map, inflation."""
+    """the smaller files: county list, rural codes, zone to county file, inflation"""
     print("Reference")
     fetch("https://www2.census.gov/geo/docs/reference/codes2020/national_county2020.txt",
           RAW / "reference" / "national_county2020.txt")
     fetch("https://ers.usda.gov/sites/default/files/_laserfiche/DataFiles/53251/Ruralurbancontinuumcodes2023.csv",
           RAW / "reference" / "Ruralurbancontinuumcodes2023.csv")
     cpi_bls()
-    # county outlines for the maps in the app (GeoJSON keyed by 5-digit FIPS)
+    # county shapes for the maps in the app
     fetch("https://raw.githubusercontent.com/plotly/datasets/master/geojson-counties-fips.json",
           RAW / "reference" / "geojson-counties-fips.json")
-    # NWS zone-county correlation file: the page links the current version
+    # the zone to county file changes, so get the link from the page
     page = requests.get("https://www.weather.gov/gis/ZoneCounty", headers=HEADERS, timeout=60).text
     links = re.findall(r'href="(/source/gis/Shapefiles/County/(bp\d\d[a-z]{2}\d\d)\.dbx)"', page)
     if not links:
         raise RuntimeError("could not find the zone-county file link on weather.gov")
-    href, name = links[-1]  # last link on the page is the newest
+    href, name = links[-1]  # the last link is the newest
     fetch("https://www.weather.gov" + href, RAW / "reference" / f"zone_county_{name}.dbx")
 
 

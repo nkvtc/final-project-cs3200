@@ -1,8 +1,8 @@
-"""Full-page landscape maps for the poster (letter size, 300 dpi):
+"""makes the two full page maps for the poster
 
-    python scripts/poster_maps.py   # -> docs/poster/img/map_us.png, map_katrina.png
+    python scripts/poster_maps.py   # makes map_us.png and map_katrina.png in docs/poster/img/
 
-Needs the database running, internet (map tiles), Microsoft Edge or Chrome, and playwright.
+needs the database running, internet for the map tiles, edge or chrome, and playwright
 """
 import json
 import tempfile
@@ -17,7 +17,7 @@ from db import ROOT, connect
 from insights import WEATHER
 
 OUT = ROOT / "docs" / "poster" / "img"
-W, H = 1650, 1275            # CSS pixels for an 11 x 8.5 in page (150 px per inch); screenshot at 2x = 300 dpi
+W, H = 1650, 1275            # 11 x 8.5 page, comes out at 300 dpi
 FONT = dict(family="Arial", size=36, color="#111")
 COLORS = {"Hurricanes": "#257de0", "Severe storms & tornadoes": "#f47230", "Floods": "#00b894", "Other": "#9a9a9a"}
 GROUP = {"Tropical": "Hurricanes", "Flood": "Floods", "Severe Storm": "Severe storms & tornadoes",
@@ -68,7 +68,7 @@ def us_map(cc):
         fig.add_trace(go.Scattermap(lat=x.lat, lon=x.lon, mode="markers", name=g,
                                     marker=dict(size=np.sqrt(x.aid) / np.sqrt(d.aid.max()) * 95 + 5,
                                                 color=color, opacity=0.6)))
-    # size key
+    # legend for the dot sizes
     size = lambda v: np.sqrt(v) / np.sqrt(d.aid.max()) * 95 + 5
     fig.add_trace(go.Scattermap(lat=[27.3], lon=[-123.6], mode="text", showlegend=False, text=["<b>Aid</b>"],
                                 textposition="middle right", textfont=dict(size=30, color="#111")))

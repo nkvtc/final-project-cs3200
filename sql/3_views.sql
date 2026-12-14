@@ -1,12 +1,13 @@
--- Reusable views. All dollar amounts ending in _2024 are adjusted for inflation to 2024 dollars.
+-- step 3: views so we don't have to redo the same joins in every query
+-- anything that ends in _2024 is in 2024 dollars
 
--- Multiply a dollar amount from (year, month) by this factor to get 2024 dollars
+-- multiply any dollar amount by this to get it in 2024 dollars
 CREATE OR REPLACE VIEW v_cpi_factor AS
 SELECT c.year, c.month,
        (SELECT AVG(cpi_u) FROM Cpi WHERE year = 2024) / c.cpi_u AS factor
 FROM Cpi c;
 
--- Storm damage per county, in 2024 dollars
+-- storm damage for each county
 CREATE OR REPLACE VIEW v_storm_damage AS
 SELECT sec.county_fips, sec.event_id, se.event_type, et.incident_type,
        COALESCE(it.hazard_group, 'Other weather') AS hazard_group,
@@ -19,7 +20,7 @@ JOIN EventType et  ON et.event_type = se.event_type
 LEFT JOIN IncidentType it ON it.incident_type = et.incident_type
 JOIN v_cpi_factor f ON f.year = YEAR(se.begin_date) AND f.month = MONTH(se.begin_date);
 
--- Public Assistance aid with disaster info, in 2024 dollars
+-- aid to local governments with the disaster info added
 CREATE OR REPLACE VIEW v_public_aid AS
 SELECT a.project_id, a.disaster_number, a.county_fips, d.state_fips, d.incident_type, it.hazard_group,
        YEAR(d.incident_begin) AS year, a.category_code,
@@ -29,7 +30,7 @@ JOIN Disaster d      ON d.disaster_number = a.disaster_number
 JOIN IncidentType it ON it.incident_type = d.incident_type
 JOIN v_cpi_factor f  ON f.year = YEAR(d.declaration_date) AND f.month = MONTH(d.declaration_date);
 
--- Household aid with disaster info, in 2024 dollars
+-- aid to households with the disaster info added
 CREATE OR REPLACE VIEW v_household_aid AS
 SELECT h.*, d.state_fips, d.incident_type, it.hazard_group, YEAR(d.incident_begin) AS year,
        h.total_approved_amount * f.factor AS approved_2024
@@ -38,7 +39,7 @@ JOIN Disaster d      ON d.disaster_number = h.disaster_number
 JOIN IncidentType it ON it.incident_type = d.incident_type
 JOIN v_cpi_factor f  ON f.year = YEAR(d.declaration_date) AND f.month = MONTH(d.declaration_date);
 
--- One row per disaster: when it happened, how fast it was declared, how much aid it got
+-- one row per disaster with the dates, how long it took to declare, and how much aid it got
 CREATE OR REPLACE VIEW v_disaster_summary AS
 SELECT d.disaster_number, d.title, s.state_abbr, d.declaration_type, d.incident_type, it.hazard_group,
        d.incident_begin, d.incident_end, d.declaration_date,

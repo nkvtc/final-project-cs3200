@@ -2,7 +2,7 @@
 
 CS3200 final project. A MySQL database that links NOAA storm damage records to FEMA disaster declarations and aid, plus Census county population and income, for all U.S. counties, 1998–2024.
 
-**Team:** [Name 1], [Name 2], [Name 3], [Name 4]
+**Team:** Jack Dushey, Nikita Kudrin, Akin Nayyar, Noah Torres
 
 ## Questions
 1. Which disaster types cause the most recorded damage, and which receive the most aid?
@@ -83,7 +83,7 @@ You can download one group at a time: `python scripts/download_data.py fema` (or
 
 ![Conceptual ER diagram (Chen notation)](docs/progress/er_diagram.png)
 
-`sql/schema.sql` creates 14 tables (4.6M rows once loaded). **County is the hub**: NOAA, FEMA and Census data
+`sql/1_create_tables.sql` creates 14 tables (4.6M rows once loaded). **County is the hub**: NOAA, FEMA and Census data
 all join on the 5-digit county FIPS code.
 
 | Group | Tables | What they hold |
@@ -96,21 +96,21 @@ all join on the 5-digit county FIPS code.
 
 - **Many-to-many relationships get their own table**: `StormEventCounty` (affects), `DisasterCounty` (covers) and
   `EventDisasterLink` (part of).
-- **`EventDisasterLink` is derived, not downloaded.** `sql/link_storms.sql` links a storm to a disaster when the storm
+- **`EventDisasterLink` is derived, not downloaded.** `sql/2_link_storms.sql` links a storm to a disaster when the storm
   hit a county named in the declaration, started inside the declared incident period, and both are weather events.
   It has one row per storm, disaster and county, so it points at the two county tables rather than at `StormEvent` and
   `Disaster` directly.
 - **`StormEvent` and `Disaster` also point straight at `State`.** The diagram leaves these two links out, but they are
   needed: about 5% of storms and 5% of disasters have no county rows (for example weather zones that could not be
   mapped to a county, and statewide declarations), so the state is their only location.
-- **On top of the tables**: five views in `sql/views.sql` convert every dollar amount to 2024 dollars
-  (`v_cpi_factor`, `v_storm_damage`, `v_public_aid`, `v_household_aid`, `v_disaster_summary`), and `sql/summary.sql`
+- **On top of the tables**: five views in `sql/3_views.sql` convert every dollar amount to 2024 dollars
+  (`v_cpi_factor`, `v_storm_damage`, `v_public_aid`, `v_household_aid`, `v_disaster_summary`), and `sql/4_summary_table.sql`
   builds a 15th table, `CountyHazardYear` (totals per county, year and hazard), so the app's maps load instantly.
 
 ## How the numbers are defined
 - **Aid (payout)** = FEMA Public Assistance (federal share of every funded project) + Housing Assistance approved for
   owners and renters, converted to 2024 dollars with the CPI-U for the declaration month.
-- **Damage** = NOAA property and crop damage in 2024 dollars. A storm recorded by weather zone has its damage split
+- **Damage** = NOAA property damage in 2024 dollars. A storm recorded by weather zone has its damage split
   evenly across the counties in the zone.
 - **Linked storm damage** (per disaster) = damage from storm reports in a declared county that started inside the
   disaster's incident period. Weather disasters only.
@@ -154,12 +154,15 @@ scripts/
   poster_maps.py     full-page maps for the poster (from the database)
   build_poster.py    docs/poster/print_pages.html -> Poster_print_pages.pdf
   db.py              MySQL connection (reads .env)
-sql/
-  schema.sql         14 tables (MySQL 8)
-  link_storms.sql    match storms to disaster declarations (same county + dates)
-  views.sql          inflation-adjusted views (v_storm_damage, v_public_aid, v_household_aid, v_disaster_summary)
-  summary.sql        CountyHazardYear reporting table used by the app's maps
-  analysis.sql       final queries Q1-Q7 (also the preset queries in the app)
+sql/  (run in this order)
+  1_create_tables.sql      14 tables (MySQL 8)
+  2_link_storms.sql        match storms to disaster declarations (same county + dates)
+  3_views.sql              views in 2024 dollars
+  4_summary_table.sql      CountyHazardYear totals used by the app
+  5_stored_procedures.sql  to_2024_dollars(), disaster_report(), county_history()
+  6_queries.sql            the 13 queries in the final report
+  analysis.sql             extra queries that show up in the app's query tab
+submission/          everything we turned in (report, queries and output, code, database backup)
 app/app.py           Streamlit front end (disasters, insights, SQL query page, research questions, about)
 .streamlit/          app theme
 docs/
@@ -181,9 +184,9 @@ Household aid is matched to counties by name (95% matched).
 - [x] Download, clean and load all data into MySQL
 - [x] Link storms to disasters, inflation-adjusted views, summary table
 - [x] Front end: disaster explorer, map, SQL query page (app/app.py)
-- [x] Final SQL queries per research question (in `sql/analysis.sql`)
+- [x] Final SQL queries (in `sql/6_queries.sql`)
 - [x] Patterns and disparities for the poster (`scripts/insights.py`, `docs/findings/`)
 - [ ] Check storm-disaster matching on known disasters
 - [x] Poster (docs/poster/)
 - [ ] Fill in team names and group number (top of this README, title pages in `docs/poster/print_pages.html`)
-- [ ] Final report
+- [x] Final report (`submission/`)

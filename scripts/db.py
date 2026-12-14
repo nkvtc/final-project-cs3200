@@ -1,6 +1,6 @@
-"""MySQL connection settings, shared by the loader and the app.
+"""connects to mysql, the loader and the app both use this
 
-Put your own MySQL login in a file called .env in the repo root (it is git-ignored):
+put your own login in a file called .env in the main folder:
     MYSQL_HOST=localhost
     MYSQL_PORT=3306
     MYSQL_USER=root

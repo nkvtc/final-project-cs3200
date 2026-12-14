@@ -1,6 +1,6 @@
-"""Quick sanity check of everything in data/raw/: row counts, columns, date ranges.
+"""quick check that everything in data/raw/ downloaded right (row counts, columns, dates)
 
-Run from the repo root after download_data.py:
+run after download_data.py:
     python scripts/check_data.py
 """
 from pathlib import Path
